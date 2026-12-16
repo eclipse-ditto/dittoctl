@@ -3,8 +3,7 @@
 A command line tool for [Eclipse Ditto](https://eclipse.dev/ditto/): inspect things, policies and connections; search with RQL and
 export the results; run bulk modifications and message invocations safely; watch change streams; run DevOps commands.
 
-> Status: early development (milestones M0–M4 done). See [PLAN.md](PLAN.md) for the roadmap and
-> [docs/reference.md](docs/reference.md) for all commands and options.
+> Status: early development. See [docs/reference.md](docs/reference.md) for all commands and options.
 
 ## Install
 

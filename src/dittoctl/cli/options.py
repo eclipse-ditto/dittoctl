@@ -55,7 +55,10 @@ def parse_key_value(values: tuple[str, ...], option: str, separators: str = "=")
 
 
 def conditional_options(f: F) -> F:
-    """Add Ditto's conditional request options (see PLAN.md 4.8) to a command."""
+    """Add Ditto's conditional request options to a command.
+
+    See https://eclipse.dev/ditto/basic-conditional-requests.html
+    """
     options = [
         click.option(
             "--if-match",

@@ -19,7 +19,8 @@
 Paging is the default. Ditto streams search results via SSE by retrieving each thing with its own
 command, which is about 4x slower and more expensive for Ditto than the batched retrieval of a page
 as soon as any field besides ``thingId`` is selected. With only ``thingId`` no retrieval is needed and
-SSE is about twice as fast (measured with Ditto 3.9, see PLAN.md). :func:`find_things` picks accordingly.
+SSE is about twice as fast (measured with Ditto 3.9, see eclipse-ditto/ditto#2638). :func:`find_things`
+picks accordingly.
 """
 
 from __future__ import annotations
