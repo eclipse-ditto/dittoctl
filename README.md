@@ -3,7 +3,7 @@
 A command line tool for [Eclipse Ditto](https://eclipse.dev/ditto/): inspect things, policies and connections; search with RQL and
 export the results; run bulk modifications and message invocations safely; watch change streams; run DevOps commands.
 
-> Status: early development. See [docs/reference.md](docs/reference.md) for all commands and options.
+> Status: early development. See [docs/reference.md](https://github.com/eclipse-ditto/dittoctl/blob/main/docs/reference.md) for all commands and options.
 
 ## Install
 
@@ -303,11 +303,11 @@ Two commands tell an agent what it can work with: `things fields` (the paths and
 
 ## Contributing
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
-Please report vulnerabilities as described in [SECURITY.md](SECURITY.md), not in public issues.
+Contributions are welcome: see [CONTRIBUTING.md](https://github.com/eclipse-ditto/dittoctl/blob/main/CONTRIBUTING.md) and the [Code of Conduct](https://github.com/eclipse-ditto/dittoctl/blob/main/CODE_OF_CONDUCT.md).
+Please report vulnerabilities as described in [SECURITY.md](https://github.com/eclipse-ditto/dittoctl/blob/main/SECURITY.md), not in public issues.
 
 ## License
 
 [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). dittoctl was largely created with the
 assistance of an AI; the AI-generated portions are made available under
-[CC0-1.0](legal/CC0-1.0.txt), as described in [NOTICE.md](NOTICE.md).
+[CC0-1.0](https://github.com/eclipse-ditto/dittoctl/blob/main/legal/CC0-1.0.txt), as described in [NOTICE.md](https://github.com/eclipse-ditto/dittoctl/blob/main/NOTICE.md).
