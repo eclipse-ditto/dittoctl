@@ -30,7 +30,7 @@ from dittoctl.auth import provider_for
 from dittoctl.cli import output
 from dittoctl.cli.options import parse_key_value
 from dittoctl.cli.state import AppState, pass_state
-from dittoctl.config import AUTH_METHODS, OIDC_FLOWS, AuthConfig, Context
+from dittoctl.config import AUTH_METHODS, DEFAULT_REDIRECT_PORT, OIDC_FLOWS, AuthConfig, Context
 from dittoctl.errors import ConfigError
 
 
@@ -74,7 +74,11 @@ def config_group() -> None:
     help="[oidc] Extra parameter for the authorization request, e.g. audience=ditto. Repeatable.",
 )
 @click.option(
-    "--redirect-port", type=int, default=0, help="[oidc] Fixed loopback port for the PKCE redirect (default: random)."
+    "--redirect-port",
+    type=click.IntRange(0, 65535),
+    default=DEFAULT_REDIRECT_PORT,
+    show_default=True,
+    help="[oidc] Port of the PKCE redirect URI http://localhost:PORT/callback; 0 picks a free port at each login.",
 )
 @click.option("--use-id-token", is_flag=True, help="[oidc] Send the id token to Ditto instead of the access token.")
 @click.option("--namespace", "namespaces", multiple=True, help="Default namespace for searches. Repeatable.")

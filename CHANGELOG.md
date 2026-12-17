@@ -10,6 +10,19 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 - The PyPI project page links to this changelog.
 
+### Changed
+
+- The `oidc` login with the `pkce` flow uses the fixed redirect URI `http://localhost:8399/callback` by default,
+  instead of a random port at each login, so it can be registered exactly at the identity provider.
+  `--redirect-port 0` keeps the random port. Existing contexts without a `--redirect-port` follow the new default.
+
+### Fixed
+
+- The `pkce` login no longer fails in browsers that resolve `localhost` to the IPv6 address `::1`: the login
+  callback now listens on both `127.0.0.1` and `::1`.
+- A redirect port that is already in use is reported with a hint to choose another one, instead of an
+  operating system error.
+
 ## [0.1.1] - 2026-12-17
 
 A documentation-only release; the code is unchanged from 0.1.0.

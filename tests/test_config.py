@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from dittoctl.auth.store import FileStore
-from dittoctl.config import AuthConfig, Config, Context, default_config_path
+from dittoctl.config import DEFAULT_REDIRECT_PORT, AuthConfig, Config, Context, default_config_path
 from dittoctl.errors import ConfigError
 
 
@@ -94,11 +94,33 @@ def test_get_context_errors_are_helpful(tmp_path):
             ),
             "unknown OIDC flow",
         ),
+        (
+            Context(
+                name="x",
+                url="http://x",
+                auth=AuthConfig("oidc", issuer="https://i", client_id="c", redirect_port=70000),
+            ),
+            "redirect-port must be",
+        ),
     ],
 )
 def test_validation(context, message):
     with pytest.raises(ConfigError, match=message):
         context.validate()
+
+
+@pytest.mark.parametrize("port", [DEFAULT_REDIRECT_PORT, 0, 8123])
+def test_redirect_port_roundtrip(port):
+    data = AuthConfig("oidc", issuer="https://i", client_id="c", redirect_port=port).to_toml()
+    # the default isn't written, so contexts follow a changed default; 0 (a random port) is kept
+    assert ("redirect-port" in data) == (port != DEFAULT_REDIRECT_PORT)
+    assert AuthConfig.from_toml(data).redirect_port == port
+
+
+def test_redirect_port_defaults_to_8399():
+    assert DEFAULT_REDIRECT_PORT == 8399
+    assert AuthConfig("oidc").redirect_port == 8399
+    assert AuthConfig.from_toml({"method": "oidc"}).redirect_port == 8399
 
 
 def test_delete_current_context_unselects_it(tmp_path):

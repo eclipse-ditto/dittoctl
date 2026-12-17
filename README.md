@@ -239,6 +239,11 @@ whitespace before sending them.
 | `preauth` | `--subject`, e.g. `nginx:ditto`                | none; sends the `x-ditto-pre-authenticated` header                  |
 | `oidc`    | `--issuer`, `--client-id`, `--flow`, `--scope` | `auth login` runs the `pkce`, `device` or `client-credentials` flow |
 
+For the `pkce` flow (the default), register dittoctl at the identity provider as a public client (no client secret)
+with the redirect URI `http://localhost:8399/callback`. If that port is taken on your machine, pick another one with
+`--redirect-port` and register its URI instead; `--redirect-port 0` picks a free port at each login, for identity
+providers that ignore the port of loopback redirect URIs (RFC 8252).
+
 Secrets are stored in the OS keyring. Where no keyring is available they go to a file readable only by you
 (`~/.local/state/dittoctl/secrets.json`). Set `DITTOCTL_SECRET_STORE=keyring|file` to choose explicitly.
 The config file (`~/.config/dittoctl/config.toml`) never contains secrets.

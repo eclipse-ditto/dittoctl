@@ -202,8 +202,9 @@ Options:
   --scope TEXT                    [oidc] Scope to request; repeatable. Default: openid.
   --auth-param NAME=VALUE         [oidc] Extra parameter for the authorization request, e.g.
                                   audience=ditto. Repeatable.
-  --redirect-port INTEGER         [oidc] Fixed loopback port for the PKCE redirect (default:
-                                  random).
+  --redirect-port INTEGER RANGE   [oidc] Port of the PKCE redirect URI
+                                  http://localhost:PORT/callback; 0 picks a free port at each login.
+                                  [default: 8399; 0<=x<=65535]
   --use-id-token                  [oidc] Send the id token to Ditto instead of the access token.
   --namespace TEXT                Default namespace for searches. Repeatable.
   --header NAME=VALUE             Header sent with every request.

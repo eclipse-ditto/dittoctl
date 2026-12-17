@@ -29,10 +29,12 @@ Tokens are kept in the secret store and refreshed with the refresh token when th
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import html
 import json
 import secrets
+import socket
 import threading
 import time
 import webbrowser
@@ -87,11 +89,62 @@ class TokenSet:
         return cls(**json.loads(raw))
 
 
+class _HTTPServerIPv6(HTTPServer):
+    address_family = socket.AF_INET6
+
+
+# binding ::1 fails with these if the machine has no IPv6 loopback; browsers then only use 127.0.0.1
+_NO_IPV6_ERRNOS = {errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT}
+_RANDOM_PORT_ATTEMPTS = 5
+
+
 class _CallbackServer:
-    """Loopback HTTP server receiving the authorization response."""
+    """Loopback HTTP server receiving the authorization response.
+
+    The redirect URI names ``localhost``, the host IdPs accept most widely. Browsers resolve it to 127.0.0.1 or ::1
+    and don't all fall back from one to the other, so the server listens on both, on the same port.
+    """
 
     def __init__(self, port: int) -> None:
         self.result: dict[str, str] | None = None
+        self._received = threading.Event()
+        handler = self._handler()
+        for _attempt in range(1 if port else _RANDOM_PORT_ATTEMPTS):
+            ipv4 = self._bind(HTTPServer, "127.0.0.1", port, handler)
+            assert ipv4 is not None  # only ::1 may be missing
+            self.port = ipv4.server_address[1]
+            try:
+                ipv6 = self._bind(_HTTPServerIPv6, "::1", self.port, handler)
+            except AuthError:
+                ipv4.server_close()
+                if port:
+                    raise
+                continue  # the random port is free on 127.0.0.1 but taken on ::1: try another one
+            break
+        else:
+            raise AuthError("found no port that is free on both 127.0.0.1 and ::1 for the login redirect")
+        self._servers = [s for s in (ipv4, ipv6) if s is not None]
+        for s in self._servers:
+            threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start()
+
+    @staticmethod
+    def _bind(
+        server_class: type[HTTPServer], host: str, port: int, handler: type[BaseHTTPRequestHandler]
+    ) -> HTTPServer | None:
+        try:
+            return server_class((host, port), handler)
+        except OSError as e:
+            if host == "::1" and e.errno in _NO_IPV6_ERRNOS:
+                return None
+            if e.errno == errno.EADDRINUSE:
+                raise AuthError(
+                    f"port {port} of the login redirect URI http://localhost:{port}/callback is in use on {host}. "
+                    "Choose another port with 'dittoctl config add-context NAME ... --redirect-port PORT --overwrite' "
+                    "and register http://localhost:PORT/callback at the identity provider"
+                ) from e
+            raise
+
+    def _handler(self) -> type[BaseHTTPRequestHandler]:
         server = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -104,7 +157,9 @@ class _CallbackServer:
                     self.send_error(404)
                     return
                 params = {k: v[0] for k, v in parse_qs(url.query).items()}
-                server.result = params
+                if server.result is None:
+                    server.result = params
+                    server._received.set()
                 if "error" in params:
                     text = f"Login failed: {html.escape(params.get('error_description') or params['error'])}"
                 else:
@@ -116,24 +171,26 @@ class _CallbackServer:
                 self.end_headers()
                 self.wfile.write(body)
 
-        self.httpd = HTTPServer(("127.0.0.1", port), Handler)
-        self.httpd.timeout = 0.5
-        self.port = self.httpd.server_address[1]
+        return Handler
 
     @property
     def redirect_uri(self) -> str:
         return f"http://localhost:{self.port}{CALLBACK_PATH}"
 
+    @property
+    def hosts(self) -> list[str]:
+        """The loopback addresses the server listens on."""
+        return [str(s.server_address[0]) for s in self._servers]
+
     def wait(self, timeout: float) -> dict[str, str]:
-        deadline = time.monotonic() + timeout
-        while self.result is None and time.monotonic() < deadline:
-            self.httpd.handle_request()
-        if self.result is None:
+        if not self._received.wait(timeout) or self.result is None:
             raise AuthError(f"no login response received within {int(timeout)} seconds")
         return self.result
 
     def close(self) -> None:
-        self.httpd.server_close()
+        for s in self._servers:
+            s.shutdown()
+            s.server_close()
 
 
 class OidcAuth(AuthProvider):

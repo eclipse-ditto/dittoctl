@@ -45,6 +45,9 @@ from dittoctl.errors import ConfigError
 
 AUTH_METHODS = ("none", "basic", "token", "preauth", "oidc")
 OIDC_FLOWS = ("pkce", "device", "client-credentials")
+# Loopback port of the PKCE redirect URI http://localhost:8399/callback. Unassigned at IANA (8385-8399) and without
+# known unofficial use; 8400, the obvious choice, is the Commvault client service (GxCVD) on many company laptops.
+DEFAULT_REDIRECT_PORT = 8399
 CONFIG_FILE_NAME = "config.toml"
 
 
@@ -80,8 +83,8 @@ class AuthConfig:
     scopes: list[str] = field(default_factory=lambda: ["openid"])
     # added to the authorization and token requests, e.g. {"audience": "ditto"}
     extra_params: dict[str, str] = field(default_factory=dict)
-    # 0 picks a free port (RFC 8252 loopback redirect); set a fixed port if the IdP requires an exact redirect URI
-    redirect_port: int = 0
+    # port of the loopback redirect URI (RFC 8252); 0 picks a free port at each login, for IdPs that ignore the port
+    redirect_port: int = DEFAULT_REDIRECT_PORT
     # which token of the token response to send to Ditto: "access" or "id"
     use_token: str = "access"
 
@@ -101,6 +104,8 @@ class AuthConfig:
                 raise ConfigError(f"{where}: unknown OIDC flow '{self.flow}', expected one of {', '.join(OIDC_FLOWS)}")
             if self.use_token not in ("access", "id"):
                 raise ConfigError(f"{where}: use-token must be 'access' or 'id'")
+            if not 0 <= self.redirect_port <= 65535:
+                raise ConfigError(f"{where}: redirect-port must be between 0 and 65535")
 
     def to_toml(self) -> dict[str, Any]:
         data: dict[str, Any] = {"method": self.method}
@@ -120,7 +125,7 @@ class AuthConfig:
             )
             if self.extra_params:
                 data["extra-params"] = self.extra_params
-            if self.redirect_port:
+            if self.redirect_port != DEFAULT_REDIRECT_PORT:
                 data["redirect-port"] = self.redirect_port
         return data
 
@@ -135,7 +140,7 @@ class AuthConfig:
             flow=data.get("flow", "pkce"),
             scopes=list(data.get("scopes", ["openid"])),
             extra_params=dict(data.get("extra-params", {})),
-            redirect_port=int(data.get("redirect-port", 0)),
+            redirect_port=int(data.get("redirect-port", DEFAULT_REDIRECT_PORT)),
             use_token=data.get("use-token", "access"),
         )
 

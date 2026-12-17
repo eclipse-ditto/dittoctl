@@ -16,6 +16,7 @@
 # Assisted-by: Anthropic Claude Opus 5.5 (claude-opus-5-5)
 import base64
 import json
+import socket
 import threading
 import time
 import urllib.request
@@ -25,7 +26,7 @@ import httpx
 import pytest
 import respx
 
-from dittoctl.auth.oidc import OidcAuth, TokenSet, code_challenge, generate_code_verifier
+from dittoctl.auth.oidc import OidcAuth, TokenSet, _CallbackServer, code_challenge, generate_code_verifier
 from dittoctl.auth.store import FileStore
 from dittoctl.config import AuthConfig, Context
 from dittoctl.errors import AuthError
@@ -65,7 +66,7 @@ def discovery():
         yield mock
 
 
-def make_auth(store, flow="pkce", messages=None, **kwargs) -> OidcAuth:
+def make_auth(store, flow="pkce", messages=None, redirect_port=0, **kwargs) -> OidcAuth:
     context = Context(
         name="prod",
         url="https://ditto.test",
@@ -76,6 +77,7 @@ def make_auth(store, flow="pkce", messages=None, **kwargs) -> OidcAuth:
             flow=flow,
             scopes=["openid", "offline_access"],
             extra_params={"audience": "ditto"},
+            redirect_port=redirect_port,
         ),
     )
     notify = messages.append if messages is not None else (lambda _m: None)
@@ -218,8 +220,26 @@ def test_device_flow_denied(store, discovery):
         make_auth(store, flow="device").login()
 
 
-def _browser(params_override=None):
-    """A fake browser: follows the authorization URL straight to the redirect URI, like an IdP would."""
+def _ipv6_loopback_available() -> bool:
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as s:
+            s.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _browser(params_override=None, host="127.0.0.1"):
+    """A fake browser: follows the authorization URL straight to the redirect URI, like an IdP would.
+
+    ``host`` is the address the browser resolved ``localhost`` to.
+    """
 
     def open_browser(url: str) -> None:
         query = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
@@ -229,7 +249,7 @@ def _browser(params_override=None):
 
         def call() -> None:
             # urllib, not httpx: respx must not intercept the call to the local callback server
-            with urllib.request.urlopen(target.replace("localhost", "127.0.0.1"), timeout=5) as r:  # noqa: S310
+            with urllib.request.urlopen(target.replace("localhost", host), timeout=5) as r:  # noqa: S310
                 r.read()
 
         threading.Thread(target=call, daemon=True).start()
@@ -238,12 +258,22 @@ def _browser(params_override=None):
     return open_browser
 
 
-def test_pkce_login_end_to_end(store, discovery):
+@pytest.mark.parametrize(
+    "host",
+    [
+        "127.0.0.1",
+        pytest.param(
+            "[::1]",
+            marks=pytest.mark.skipif(not _ipv6_loopback_available(), reason="no IPv6 loopback"),
+        ),
+    ],
+)
+def test_pkce_login_end_to_end(store, discovery, host):
+    """The redirect works whether the browser resolves localhost to 127.0.0.1 or to ::1."""
     token_route = discovery.post(TOKEN_URL).mock(
         return_value=httpx.Response(200, json={"access_token": "at", "id_token": "it", "expires_in": 300})
     )
-    discovery.route(host="127.0.0.1").pass_through()
-    browser = _browser()
+    browser = _browser(host=host)
     auth = make_auth(store, open_browser=browser)
     auth.login()
 
@@ -261,15 +291,39 @@ def test_pkce_login_end_to_end(store, discovery):
     assert auth.bearer_token() == "at"
 
 
+def test_pkce_login_uses_the_configured_port(store, discovery):
+    discovery.post(TOKEN_URL).mock(return_value=httpx.Response(200, json={"access_token": "at"}))
+    port = _free_port()
+    browser = _browser()
+    make_auth(store, open_browser=browser, redirect_port=port).login()
+    assert browser.query["redirect_uri"] == f"http://localhost:{port}/callback"
+
+
+def test_callback_server_listens_on_both_loopback_addresses():
+    server = _CallbackServer(0)
+    try:
+        expected = ["127.0.0.1", "::1"] if _ipv6_loopback_available() else ["127.0.0.1"]
+        assert server.hosts == expected
+    finally:
+        server.close()
+
+
+def test_callback_server_reports_a_port_in_use():
+    with socket.socket() as blocker:
+        blocker.bind(("127.0.0.1", 0))
+        blocker.listen()
+        port = blocker.getsockname()[1]
+        with pytest.raises(AuthError, match=rf"port {port} .* is in use.*--redirect-port"):
+            _CallbackServer(port)
+
+
 def test_pkce_login_rejects_state_mismatch(store, discovery):
-    discovery.route(host="127.0.0.1").pass_through()
     auth = make_auth(store, open_browser=_browser({"state": "forged"}))
     with pytest.raises(AuthError, match="state"):
         auth.login()
 
 
 def test_pkce_login_reports_idp_error(store, discovery):
-    discovery.route(host="127.0.0.1").pass_through()
     auth = make_auth(store, open_browser=_browser({"error": "access_denied", "error_description": "user said no"}))
     with pytest.raises(AuthError, match="user said no"):
         auth.login()
