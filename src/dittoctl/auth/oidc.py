@@ -35,6 +35,7 @@ import html
 import json
 import secrets
 import socket
+import sys
 import threading
 import time
 import webbrowser
@@ -89,12 +90,20 @@ class TokenSet:
         return cls(**json.loads(raw))
 
 
-class _HTTPServerIPv6(HTTPServer):
+class _HTTPServerIPv4(HTTPServer):
+    # On Windows, SO_REUSEADDR lets a socket bind a port that another socket listens on, so it is only set on other
+    # platforms, where it just allows binding again while an earlier connection is in TIME_WAIT.
+    allow_reuse_address = sys.platform != "win32"
+
+
+class _HTTPServerIPv6(_HTTPServerIPv4):
     address_family = socket.AF_INET6
 
 
 # binding ::1 fails with these if the machine has no IPv6 loopback; browsers then only use 127.0.0.1
 _NO_IPV6_ERRNOS = {errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT}
+# a port in use; Windows reports EACCES (WinError 10013) for ports reserved by the system, e.g. for Hyper-V
+_PORT_UNAVAILABLE_ERRNOS = {errno.EADDRINUSE, errno.EACCES}
 _RANDOM_PORT_ATTEMPTS = 5
 
 
@@ -110,7 +119,7 @@ class _CallbackServer:
         self._received = threading.Event()
         handler = self._handler()
         for _attempt in range(1 if port else _RANDOM_PORT_ATTEMPTS):
-            ipv4 = self._bind(HTTPServer, "127.0.0.1", port, handler)
+            ipv4 = self._bind(_HTTPServerIPv4, "127.0.0.1", port, handler)
             assert ipv4 is not None  # only ::1 may be missing
             self.port = ipv4.server_address[1]
             try:
@@ -136,9 +145,10 @@ class _CallbackServer:
         except OSError as e:
             if host == "::1" and e.errno in _NO_IPV6_ERRNOS:
                 return None
-            if e.errno == errno.EADDRINUSE:
+            if e.errno in _PORT_UNAVAILABLE_ERRNOS:
                 raise AuthError(
-                    f"port {port} of the login redirect URI http://localhost:{port}/callback is in use on {host}. "
+                    f"port {port} of the login redirect URI http://localhost:{port}/callback is in use or reserved "
+                    f"on {host}. "
                     "Choose another port with 'dittoctl config add-context NAME ... --redirect-port PORT --overwrite' "
                     "and register http://localhost:PORT/callback at the identity provider"
                 ) from e

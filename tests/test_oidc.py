@@ -313,7 +313,7 @@ def test_callback_server_reports_a_port_in_use():
         blocker.bind(("127.0.0.1", 0))
         blocker.listen()
         port = blocker.getsockname()[1]
-        with pytest.raises(AuthError, match=rf"port {port} .* is in use.*--redirect-port"):
+        with pytest.raises(AuthError, match=rf"port {port} .* is in use or reserved.*--redirect-port"):
             _CallbackServer(port)
 
 
