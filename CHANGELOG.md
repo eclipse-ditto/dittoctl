@@ -20,8 +20,8 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 - The `pkce` login no longer fails in browsers that resolve `localhost` to the IPv6 address `::1`: the login
   callback now listens on both `127.0.0.1` and `::1`.
-- A redirect port that is already in use is reported with a hint to choose another one, instead of an
-  operating system error.
+- A redirect port that is already in use, or reserved by Windows, is reported with a hint to choose another one,
+  instead of an operating system error.
 
 ## [0.1.1] - 2026-12-17
 
