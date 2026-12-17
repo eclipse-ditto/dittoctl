@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to dittoctl are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and dittoctl uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.1] - 2026-12-17
+
+A documentation-only release; the code is unchanged from 0.1.0.
+
+### Fixed
+
+- The links in the README pointed to files relative to the repository, which don't resolve on the PyPI project
+  page. They now use absolute GitHub URLs.
+
+## [0.1.0] - 2026-12-16
+
+The first release of dittoctl, a command line tool for [Eclipse Ditto](https://eclipse.dev/ditto/): inspect things,
+policies and connections; search with RQL and export the results; run bulk modifications and message invocations
+safely; watch change streams; run DevOps commands.
+
+Requires Python 3.11+. A few features need Ditto 3.9 or later, e.g. `policies get --resolved` and
+`wot directory`; their help says so.
+
+### Added
+
+- **Contexts**: named profiles per Ditto installation (URL, authentication, default namespaces, headers, TLS),
+  switched with `config use-context` or `--context`. Contexts created with `--protected` require typing the context
+  name to confirm every write.
+- **Authentication**: `none`, `basic`, `token`, `preauth` and `oidc` (PKCE, device and client-credentials flows).
+  Secrets are stored in the OS keyring, never in the config file.
+- **Search and export**: `things search`, `count`, `fields` and `export` with RQL filters, all result pages, output
+  as table, JSON, NDJSON, CSV (optionally Excel-friendly) or plain ids. Searches for ids only use Ditto's SSE search
+  stream automatically.
+- **Safe bulk writes**: `things set`, `patch`, `unset`, `array add`, `delete`, `import`, `verify` and
+  `messages send` on a selection of things (ids, ids file or RQL filter), with `--dry-run`, a `--max-affected`
+  limit, concurrency and rate limits, `If-Equal: skip` so re-runs change nothing that is already right, failure
+  lists for retries and a journal to resume interrupted runs.
+- **Conditional requests**: `--if-match`, `--if-none-match`, `--if-equal`, `--condition`, `--patch-condition` and
+  `--live-condition` as first-class options.
+- **Editing and comparing**: `things edit` in `$EDITOR` (written back with `If-Match`) and `things diff` against a
+  file.
+- **Change streams and history**: `things watch` follows live changes as NDJSON; `things get --at-revision/--at-time`
+  and `things history` read earlier states.
+- **Policies**: read, resolve imports, manage entries, subjects and imports, check permissions, and migrate subjects
+  across many policies, e.g. when switching identity providers.
+- **Connections and DevOps**: manage, test and inspect connections (credentials in logs are masked), plus status,
+  logging, config, re-indexing, piggyback commands and namespace erasure.
+- **Live channel and messages**: ask the device instead of the twin, with fallback to the twin, and follow paged
+  message answers.
+- **Web of Things**: create things from a Thing Model, get generated Thing Descriptions (`--compact` makes them up
+  to 12 times smaller), migrate definitions, and use Ditto's Thing Directory.
+- **RQL tooling**: `rql lint` points at the position of an error, `rql fmt` pretty-prints a filter.
+- **AI agents**: dittoctl detects AI coding agents and switches to compact JSON output, bounded results and refused
+  writes to protected contexts.
+- **Raw API access**: `dittoctl api METHOD PATH` for anything without a dedicated command; `-v` prints each request
+  as a `curl` command with the token redacted.
+- Shell completion for bash, zsh and fish.
+
+[Unreleased]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/eclipse-ditto/dittoctl/releases/tag/v0.1.0
