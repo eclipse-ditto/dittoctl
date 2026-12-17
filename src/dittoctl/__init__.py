@@ -16,4 +16,4 @@
 # Assisted-by: Anthropic Claude Opus 5.5 (claude-opus-5-5)
 """dittoctl - a command line tool for Eclipse Ditto."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
