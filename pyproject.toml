@@ -55,6 +55,7 @@ dittoctl = "dittoctl.cli.main:main"
 [project.urls]
 Homepage = "https://github.com/eclipse-ditto/dittoctl"
 Issues = "https://github.com/eclipse-ditto/dittoctl/issues"
+Changelog = "https://github.com/eclipse-ditto/dittoctl/blob/main/CHANGELOG.md"
 Ditto = "https://eclipse.dev/ditto/"
 
 [dependency-groups]

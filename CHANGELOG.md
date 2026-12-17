@@ -6,6 +6,10 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- The PyPI project page links to this changelog.
+
 ## [0.1.1] - 2026-12-17
 
 A documentation-only release; the code is unchanged from 0.1.0.
