@@ -19,8 +19,10 @@
 Paging is the default. Ditto streams search results via SSE by retrieving each thing with its own
 command, which is about 4x slower and more expensive for Ditto than the batched retrieval of a page
 as soon as any field besides ``thingId`` is selected. With only ``thingId`` no retrieval is needed and
-SSE is about twice as fast (measured with Ditto 3.9, see eclipse-ditto/ditto#2638). :func:`find_things`
-picks accordingly.
+SSE is about twice as fast (measured with Ditto 3.9, see eclipse-ditto/ditto#2638), but only where the
+gateway doesn't throttle SSE (``ditto.gateway.streaming.sse.throttling``): throttled to 100 things/s it
+is 10 to 30 times slower than paging. So contexts opt in to SSE for id-only searches, see
+:func:`choose_transport`.
 """
 
 from __future__ import annotations
@@ -178,7 +180,7 @@ def stream_things(
 def choose_transport(
     transport: Transport, *, fields: str | None, rql_filter: str | None, streaming_allowed: bool
 ) -> Transport:
-    """Resolve ``auto``: SSE for id-only searches whose filter fits into a URL, if the context allows it."""
+    """Resolve ``auto``: SSE for id-only searches whose filter fits into a URL, if the context opted in."""
     if transport != Transport.AUTO:
         return transport
     ids_only = fields is not None and fields.replace(" ", "") == "thingId"
@@ -196,12 +198,12 @@ def find_things(
     limit: int | None = None,
     page_size: int = MAX_PAGE_SIZE,
     transport: Transport = Transport.AUTO,
-    streaming_allowed: bool = True,
+    streaming_allowed: bool = False,
 ) -> Iterator[dict[str, Any]]:
     """Search things with the cheaper transport, or the one asked for.
 
-    ``auto`` streams via SSE when only thing ids are requested and ``streaming_allowed`` (contexts can turn it
-    off, e.g. when the gateway throttles SSE search) and the filter fits into a URL; otherwise it pages.
+    ``auto`` streams via SSE when only thing ids are requested and ``streaming_allowed`` (contexts opt in where
+    the gateway doesn't throttle SSE search) and the filter fits into a URL; otherwise it pages.
     """
     transport = choose_transport(transport, fields=fields, rql_filter=rql_filter, streaming_allowed=streaming_allowed)
     if transport == Transport.SSE:

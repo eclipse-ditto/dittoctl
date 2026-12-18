@@ -213,8 +213,12 @@ Options:
   --timeout FLOAT                 Request timeout in seconds.  [default: 30.0]
   --ca-cert FILE                  CA bundle to verify TLS with.
   --insecure                      Don't verify TLS certificates.
-  --no-search-streaming           Never stream searches via SSE automatically, e.g. if the Ditto
-                                  gateway throttles SSE search.
+  --search-streaming / --no-search-streaming
+                                  Stream id-only searches (-o ids, bulk selections) via Ditto's SSE
+                                  search. About twice as fast as paging, but much slower where the
+                                  gateway throttles SSE search
+                                  (ditto.gateway.streaming.sse.throttling).  [default: no-search-
+                                  streaming]
   --use / --no-use                Make it the current context (default: if it's the first).
   --overwrite                     Replace an existing context with the same name.
   -h, --help                      Show this message and exit.
@@ -1403,8 +1407,8 @@ Options:
   --all                           Don't limit the output (agent mode shows the first 50 by default).
   --transport [auto|paging|sse]   How results are fetched: 'paging' through the search cursor, or
                                   Ditto's SSE search 'sse' stream. 'auto' streams when only thing
-                                  ids are needed (-o ids) and the context allows it, else it pages.
-                                  [default: auto]
+                                  ids are needed (-o ids) and the context was added with --search-
+                                  streaming, else it pages.  [default: auto]
   --columns PATH[,PATH]           Fixed columns (paths like attributes/location).
   --discover-rows INTEGER         Rows to inspect for column discovery; 0 inspects all (buffers the
                                   whole result).  [default: 100]
@@ -1696,8 +1700,8 @@ Options:
   --all                           Don't limit the output (agent mode shows the first 50 by default).
   --transport [auto|paging|sse]   How results are fetched: 'paging' through the search cursor, or
                                   Ditto's SSE search 'sse' stream. 'auto' streams when only thing
-                                  ids are needed (-o ids) and the context allows it, else it pages.
-                                  [default: auto]
+                                  ids are needed (-o ids) and the context was added with --search-
+                                  streaming, else it pages.  [default: auto]
   --columns PATH[,PATH]           Fixed columns (paths like attributes/location).
   --discover-rows INTEGER         Rows to inspect for column discovery; 0 inspects all (buffers the
                                   whole result).  [default: 100]

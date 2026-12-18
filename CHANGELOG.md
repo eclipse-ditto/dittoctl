@@ -6,6 +6,14 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Changed
+
+- Id-only searches (`-o ids`) and the selection of things for bulk writes page through the search results by
+  default, instead of using Ditto's SSE search stream. Where the gateway throttles SSE search
+  (`ditto.gateway.streaming.sse.throttling`), streaming was 10 to 30 times slower; selecting 42,000 things took
+  about 7 minutes instead of 14 seconds. Contexts added with `config add-context ... --search-streaming` still
+  stream id-only searches.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added

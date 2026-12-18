@@ -66,11 +66,12 @@ things without a WoT model.
 Searches follow Ditto's result cursor through all pages. Long filters are sent as a form-encoded POST, so URL
 length limits don't apply. `export` streams: memory use stays flat no matter how many things are exported.
 
-When only thing ids are needed (`-o ids`), dittoctl uses Ditto's SSE search stream instead: one request, about
-twice as fast and cheaper for Ditto. As soon as other fields are selected, paging is about 4x faster and cheaper,
-because Ditto retrieves each streamed thing with its own command. `--transport paging|sse` overrides the choice.
-If a Ditto gateway throttles SSE search (`GATEWAY_SSE_THROTTLING_*`), turn the automatic streaming off for that
-context with `config add-context ... --no-search-streaming`.
+When only thing ids are needed (`-o ids`, and selecting the things of a bulk write), Ditto's SSE search stream
+can be about twice as fast as paging and cheaper for Ditto, but only if the gateway doesn't throttle SSE search
+(`ditto.gateway.streaming.sse.throttling`, e.g. 100 things/s, where it is 10 to 30 times slower). So dittoctl pages
+by default; add a context with `config add-context ... --search-streaming` to stream id-only searches. As soon as
+other fields are selected, paging is about 4x faster and cheaper, because Ditto retrieves each streamed thing with
+its own command. `--transport paging|sse` overrides the choice for a single command.
 
 Output formats (`-o`): `table` (default on a terminal), `ndjson` (default when piped), `json`, `csv`, `ids`.
 For CSV, nested JSON is flattened into `/`-separated columns, discovered from the first 100 rows

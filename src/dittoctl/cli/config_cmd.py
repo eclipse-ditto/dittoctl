@@ -88,9 +88,11 @@ def config_group() -> None:
 @click.option("--ca-cert", type=click.Path(exists=True, dir_okay=False), help="CA bundle to verify TLS with.")
 @click.option("--insecure", is_flag=True, help="Don't verify TLS certificates.")
 @click.option(
-    "--no-search-streaming",
-    is_flag=True,
-    help="Never stream searches via SSE automatically, e.g. if the Ditto gateway throttles SSE search.",
+    "--search-streaming/--no-search-streaming",
+    default=False,
+    show_default=True,
+    help="Stream id-only searches (-o ids, bulk selections) via Ditto's SSE search. About twice as fast as paging, "
+    "but much slower where the gateway throttles SSE search (ditto.gateway.streaming.sse.throttling).",
 )
 @click.option("--use/--no-use", "use", default=None, help="Make it the current context (default: if it's the first).")
 @click.option("--overwrite", is_flag=True, help="Replace an existing context with the same name.")
@@ -123,7 +125,7 @@ def add_context(state: AppState, name: str, **opts: Any) -> None:
         protected=opts["protected"],
         timeout=opts["timeout"],
         verify=opts["ca_cert"] or not opts["insecure"],
-        search_streaming=not opts["no_search_streaming"],
+        search_streaming=opts["search_streaming"],
     )
     config.set_context(context)
     use = opts["use"] if opts["use"] is not None else config.current_context is None

@@ -88,7 +88,8 @@ def transport_option(f: F) -> F:
         default=Transport.AUTO.value,
         show_default=True,
         help="How results are fetched: 'paging' through the search cursor, or Ditto's SSE search 'sse' stream. "
-        "'auto' streams when only thing ids are needed (-o ids) and the context allows it, else it pages.",
+        "'auto' streams when only thing ids are needed (-o ids) and the context was added with "
+        "--search-streaming, else it pages.",
     )(f)
 
 

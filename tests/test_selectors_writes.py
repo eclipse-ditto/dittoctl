@@ -74,9 +74,18 @@ def test_resolve_falls_back_to_paging_when_sse_stream_is_short(client):
     respx.get(f"{BASE}/api/2/search/things").mock(side_effect=search)
     respx.get(f"{BASE}/api/2/search/things/count").mock(return_value=httpx.Response(200, json=2))
     warnings = []
-    ids = resolve(client, Selection(rql_filter="exists(attributes/x)"), warn=warnings.append)
+    ids = resolve(client, Selection(rql_filter="exists(attributes/x)"), streaming_allowed=True, warn=warnings.append)
     assert ids == ["a:1", "a:2"]
     assert "returned 1 of 2" in warnings[0]
+
+
+@respx.mock
+def test_resolve_pages_by_default(client):
+    route = respx.get(f"{BASE}/api/2/search/things").mock(
+        return_value=httpx.Response(200, json={"items": [{"thingId": "a:1"}]})
+    )
+    assert resolve(client, Selection(rql_filter="exists(attributes/x)")) == ["a:1"]
+    assert route.calls.last.request.headers.get("Accept") != "text/event-stream"
 
 
 @respx.mock

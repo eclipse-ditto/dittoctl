@@ -156,8 +156,8 @@ class Context:
     timeout: float = 30.0
     # True, False or the path of a CA bundle
     verify: bool | str = True
-    # stream id-only searches via SSE; turn off where the gateway throttles SSE search
-    search_streaming: bool = True
+    # stream id-only searches via SSE; only faster where the gateway doesn't throttle SSE search
+    search_streaming: bool = False
 
     def validate(self) -> None:
         if not self.url.startswith(("http://", "https://")):
@@ -176,8 +176,8 @@ class Context:
             data["timeout"] = self.timeout
         if self.verify is not True:
             data["verify"] = self.verify
-        if not self.search_streaming:
-            data["search-streaming"] = False
+        if self.search_streaming:
+            data["search-streaming"] = True
         data["auth"] = self.auth.to_toml()
         return data
 
@@ -194,7 +194,7 @@ class Context:
             protected=bool(data.get("protected", False)),
             timeout=float(data.get("timeout", 30.0)),
             verify=data.get("verify", True),
-            search_streaming=bool(data.get("search-streaming", True)),
+            search_streaming=bool(data.get("search-streaming", False)),
         )
 
 

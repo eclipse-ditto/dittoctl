@@ -77,23 +77,27 @@ def sse_stream(*ids: str) -> bytes:
     return b"".join(f'id:{i}\ndata:{{"thingId":"{i}"}}\n\n'.encode() for i in ids)
 
 
-def test_search_ids_streams_via_sse(run):
+def test_search_ids_streams_via_sse_if_the_context_opts_in(run):
+    assert run("config", "add-context", "c", "--url", URL, "--search-streaming").exit_code == 0
+    assert "search-streaming = true" in run("config", "view", "c").stdout
     with respx.mock(base_url=URL) as mock:
         route = mock.get("/api/2/search/things", headers={"Accept": "text/event-stream"}).mock(
             return_value=httpx.Response(200, content=sse_stream("org.example:a", "org.example:b"))
         )
-        result = run("--url", URL, "things", "search", "-n", "org.example", "-o", "ids")
+        result = run("things", "search", "-n", "org.example", "-o", "ids")
     assert result.stdout == "org.example:a\norg.example:b\n"
     assert route.calls.last.request.url.params["fields"] == "thingId"
 
 
-def test_context_can_turn_off_search_streaming(run, ditto):
-    assert run("config", "add-context", "c", "--url", URL, "--no-search-streaming").exit_code == 0
-    assert "search-streaming = false" in run("config", "view", "c").stdout
+def test_search_ids_pages_by_default(run, ditto):
+    """SSE search is throttled on many gateways, so contexts page unless they opt in."""
+    assert run("config", "add-context", "c", "--url", URL).exit_code == 0
+    assert "search-streaming" not in run("config", "view", "c").stdout
     run("things", "search", "-o", "ids")
     request = ditto.calls.last.request
     assert request.headers.get("Accept") != "text/event-stream"
     assert request.url.params["option"] == "size(200)"
+    assert request.url.params["fields"] == "thingId"
 
 
 def test_export_with_explicit_sse_transport(run, tmp_path):

@@ -107,7 +107,7 @@ def resolve(
     client: DittoClient,
     selection: Selection,
     *,
-    streaming_allowed: bool = True,
+    streaming_allowed: bool = False,
     warn: Callable[[str], None] = lambda _m: None,
 ) -> list[str]:
     """The ids of the selected things, without duplicates, in a stable order."""
