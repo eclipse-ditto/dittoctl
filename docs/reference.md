@@ -714,6 +714,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1082,6 +1087,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1228,6 +1238,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1272,6 +1287,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1356,6 +1376,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1562,6 +1587,11 @@ Options:
                                  error and its description; in a dry run, the first planned
                                  requests) or 'all', then a summary line. Default: none; agent mode:
                                  failures.
+  --max-failures N               Stop starting new things after N failures; the ones in flight
+                                 finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]      Count the failures per Ditto 'error', or per error, WoT validation
+                                 'path' and reason. Printed after the run (with --results: as a JSON
+                                 line before the summary line).
   -h, --help                     Show this message and exit.
 ```
 
@@ -1605,6 +1635,11 @@ Options:
                                  error and its description; in a dry run, the first planned
                                  requests) or 'all', then a summary line. Default: none; agent mode:
                                  failures.
+  --max-failures N               Stop starting new things after N failures; the ones in flight
+                                 finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]      Count the failures per Ditto 'error', or per error, WoT validation
+                                 'path' and reason. Printed after the run (with --results: as a JSON
+                                 line before the summary line).
   -h, --help                     Show this message and exit.
 ```
 
@@ -1660,6 +1695,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1781,6 +1821,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 
@@ -1858,6 +1903,11 @@ Options:
                                   error and its description; in a dry run, the first planned
                                   requests) or 'all', then a summary line. Default: none; agent
                                   mode: failures.
+  --max-failures N                Stop starting new things after N failures; the ones in flight
+                                  finish. With --journal, continue later with --resume.  [x>=1]
+  --summary-by [error|path]       Count the failures per Ditto 'error', or per error, WoT validation
+                                  'path' and reason. Printed after the run (with --results: as a
+                                  JSON line before the summary line).
   -h, --help                      Show this message and exit.
 ```
 

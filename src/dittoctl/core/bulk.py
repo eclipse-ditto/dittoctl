@@ -192,6 +192,61 @@ class FailureLog:
             self._file.close()
 
 
+SUMMARY_BY = ("error", "path")
+
+
+@dataclass(frozen=True)
+class FailureGroup:
+    status: int | None
+    error: str | None
+    # with summary by "path": the JSON pointer and reason of a WoT validation error
+    path: str | None = None
+    reason: str | None = None
+
+
+class FailureSummary:
+    """Counts failures per Ditto error, or (``by="path"``) per error, WoT validation path and reason.
+
+    A thing with several validation errors counts once per path and reason.
+    """
+
+    def __init__(self, by: str) -> None:
+        if by not in SUMMARY_BY:
+            raise DittoctlError(f"unknown summary '{by}', expected one of {', '.join(SUMMARY_BY)}")
+        self.by = by
+        self._counts: Counter[FailureGroup] = Counter()
+        self._examples: dict[FailureGroup, str] = {}
+
+    def add(self, outcome: Outcome) -> None:
+        if not outcome.failed:
+            return
+        for group in self._groups(outcome):
+            self._counts[group] += 1
+            self._examples.setdefault(group, outcome.thing_id)
+
+    def _groups(self, outcome: Outcome) -> list[FailureGroup]:
+        if self.by == "path" and outcome.validation_details:
+            return [
+                FailureGroup(outcome.status, outcome.error, path, reason.removeprefix(": "))
+                for path, reasons in outcome.validation_details.items()
+                for reason in reasons
+            ]
+        return [FailureGroup(outcome.status, outcome.error)]
+
+    def rows(self) -> list[dict[str, Any]]:
+        """The groups, most frequent first, each with its count and the id of one thing it occurred for."""
+        ordered = sorted(self._counts.items(), key=lambda kv: (-kv[1], str(kv[0].error), str(kv[0].path)))
+        rows = []
+        for group, count in ordered:
+            row: dict[str, Any] = {"count": count, "status": group.status, "error": group.error}
+            if self.by == "path":
+                row["path"] = group.path
+                row["reason"] = group.reason
+            row["example"] = self._examples[group]
+            rows.append(row)
+        return rows
+
+
 @dataclass
 class Summary:
     total: int
@@ -199,6 +254,8 @@ class Summary:
     skipped_by_journal: int = 0
     elapsed: float = 0.0
     interrupted: bool = False
+    # stopped early because --max-failures was reached
+    stopped: bool = False
 
     @property
     def processed(self) -> int:
@@ -226,15 +283,19 @@ def run_bulk(
     resume: bool = False,
     failure_log: FailureLog | None = None,
     on_outcome: Callable[[Outcome], None] | None = None,
+    max_failures: int | None = None,
 ) -> Summary:
     """Run ``operation`` for each thing id with up to ``concurrency`` in flight.
 
-    Errors raised by an operation are classified per thing and never stop the run. Ctrl+C stops submitting new
-    things, waits for the ones in flight and returns a summary with ``interrupted`` set; with a journal, the
-    run can then be resumed.
+    Errors raised by an operation are classified per thing and don't stop the run, unless ``max_failures`` are
+    reached: then no new things are started, the ones in flight finish, and the summary has ``stopped`` set.
+    Ctrl+C likewise stops submitting new things, waits for the ones in flight and returns a summary with
+    ``interrupted`` set. With a journal, both can be resumed.
     """
     if concurrency < 1:
         raise DittoctlError("--concurrency must be at least 1")
+    if max_failures is not None and max_failures < 1:
+        raise DittoctlError("--max-failures must be at least 1")
     done_before = journal.completed() if journal and resume else set()
     pending: Iterable[str] = [i for i in thing_ids if i not in done_before]
     summary = Summary(total=len(thing_ids), skipped_by_journal=len(thing_ids) - len(pending))
@@ -250,6 +311,8 @@ def run_bulk(
             return classify(thing_id, e)
 
     def finish(future: Future[Outcome]) -> None:
+        if future.cancelled():
+            return
         outcome = future.result()
         summary.counts[outcome.category] += 1
         if journal:
@@ -259,6 +322,9 @@ def run_bulk(
         if on_outcome:
             on_outcome(outcome)
 
+    def failures_reached() -> bool:
+        return max_failures is not None and summary.failures >= max_failures
+
     executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="dittoctl-bulk")
     in_flight: set[Future[Outcome]] = set()
     try:
@@ -267,8 +333,13 @@ def run_bulk(
                 done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
                 for future in done:
                     finish(future)
+            if failures_reached():
+                break
             in_flight.add(executor.submit(task, thing_id))
         while in_flight:
+            if failures_reached():
+                for future in in_flight:
+                    future.cancel()  # only the ones that haven't started yet
             done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
             for future in done:
                 finish(future)
@@ -282,6 +353,7 @@ def run_bulk(
     finally:
         executor.shutdown(wait=True, cancel_futures=True)
         summary.elapsed = time.monotonic() - started
+        summary.stopped = failures_reached() and summary.processed < len(pending)
         if journal:
             journal.close()
         if failure_log:

@@ -33,7 +33,16 @@ from dittoctl.cli.api_cmd import read_data
 from dittoctl.cli.options import confirm_context_option
 from dittoctl.cli.state import AppState
 from dittoctl.cli.things_cmd import resolve_filter, resolve_namespaces
-from dittoctl.core.bulk import Category, FailureLog, Journal, Outcome, Summary, run_bulk
+from dittoctl.core.bulk import (
+    SUMMARY_BY,
+    Category,
+    FailureLog,
+    FailureSummary,
+    Journal,
+    Outcome,
+    Summary,
+    run_bulk,
+)
 from dittoctl.core.selectors import Selection, resolve
 from dittoctl.errors import (
     AbortedError,
@@ -127,6 +136,19 @@ def _write_options(f: F, dry_run_help: str) -> F:
                 "in a dry run, the first planned requests) or 'all', then a summary line. "
                 "Default: none; agent mode: failures.",
             ),
+            click.option(
+                "--max-failures",
+                type=click.IntRange(min=1),
+                metavar="N",
+                help="Stop starting new things after N failures; the ones in flight finish. "
+                "With --journal, continue later with --resume.",
+            ),
+            click.option(
+                "--summary-by",
+                type=click.Choice(SUMMARY_BY),
+                help="Count the failures per Ditto 'error', or per error, WoT validation 'path' and reason. "
+                "Printed after the run (with --results: as a JSON line before the summary line).",
+            ),
         ],
     )
 
@@ -143,6 +165,8 @@ class WriteOptions:
     resume: bool
     failed_out: str | None
     results: str | None
+    max_failures: int | None
+    summary_by: str | None
 
     @classmethod
     def pop(cls, kwargs: dict[str, Any]) -> WriteOptions:
@@ -219,6 +243,7 @@ def execute(
     samples: list[Outcome] = []
 
     failure_samples: list[Outcome] = []
+    failure_summary = FailureSummary(options.summary_by) if options.summary_by else None
     key = "policyId" if noun == "policies" else "thingId"
 
     def report(outcome: Outcome, sample: bool) -> None:
@@ -237,6 +262,8 @@ def execute(
             samples.append(outcome)
         if outcome.failed and len(failure_samples) < FAILURE_SAMPLES:
             failure_samples.append(outcome)
+        if failure_summary:
+            failure_summary.add(outcome)
         if options.results != "none":
             report(outcome, sample)
         if on_outcome:
@@ -255,6 +282,7 @@ def execute(
             resume=options.resume,
             failure_log=failure_log,
             on_outcome=callback,
+            max_failures=options.max_failures,
         )
 
     if sys.stderr.isatty() and len(ids) > 1:
@@ -277,6 +305,8 @@ def execute(
     else:
         summary = run(collect)
 
+    if failure_summary and summary.failures and options.results != "none":
+        output.line({"failuresBy": failure_summary.by, "groups": failure_summary.rows()})
     if options.results != "none":
         output.line({"summary": summary_line(summary, action, options.dry_run)})
     if options.dry_run:
@@ -291,6 +321,8 @@ def execute(
         hint = f"; resume with --journal {options.journal} --resume" if options.journal else ""
         raise InterruptedRunError(f"interrupted after {summary.processed} of {summary.total} {noun}{hint}")
     if summary.failures:
+        if failure_summary and options.results == "none":
+            print_failure_summary(failure_summary)
         for failure in failure_samples if options.results == "none" else []:
             reason = " ".join(p for p in (str(failure.status or ""), failure.error or "") if p)
             output.warn(f"{failure.thing_id}: {reason}: {failure.message or ''}".rstrip(": "))
@@ -301,8 +333,26 @@ def execute(
         if summary.failures > len(failure_samples):
             output.info(f"... and {summary.failures - len(failure_samples)} more")
         where = f"; all failed {noun} are listed in {options.failed_out}" if options.failed_out else ""
+        if summary.stopped:
+            resume = f"; continue with --journal {options.journal} --resume" if options.journal else ""
+            raise BulkFailure(
+                f"stopped after {summary.failures} failed {noun} (--max-failures {options.max_failures}), "
+                f"{summary.processed} of {summary.total} processed{where}{resume}"
+            )
         raise BulkFailure(f"{summary.failures} of {summary.total} {noun} failed{where}")
     return summary
+
+
+def print_failure_summary(failure_summary: FailureSummary) -> None:
+    """The failure groups as aligned lines on stderr, most frequent first."""
+    by_path = failure_summary.by == "path"
+    output.info(f"Failures by {failure_summary.by}:")
+    rows = failure_summary.rows()
+    width = max(len(str(row["count"])) for row in rows)
+    for row in rows:
+        error = " ".join(str(p) for p in (row["status"], row["error"]) if p is not None)
+        parts = [error, row["path"], row["reason"]] if by_path and row["path"] else [error]
+        output.info(f"  {row['count']:>{width}}  " + "  ".join(parts) + f"  (e.g. {row['example']})")
 
 
 def result_line(outcome: Outcome, key: str = "thingId") -> dict[str, Any]:
@@ -333,4 +383,6 @@ def summary_line(summary: Summary, action: str, dry_run: bool) -> dict[str, Any]
         line["skippedByJournal"] = summary.skipped_by_journal
     if summary.interrupted:
         line["interrupted"] = True
+    if summary.stopped:
+        line["stoppedByMaxFailures"] = True
     return line

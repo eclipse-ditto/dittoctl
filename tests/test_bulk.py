@@ -18,7 +18,16 @@ import threading
 
 import pytest
 
-from dittoctl.core.bulk import Category, FailureLog, Journal, Outcome, RateLimiter, classify, run_bulk
+from dittoctl.core.bulk import (
+    Category,
+    FailureLog,
+    FailureSummary,
+    Journal,
+    Outcome,
+    RateLimiter,
+    classify,
+    run_bulk,
+)
 from dittoctl.core.selectors import read_ids
 from dittoctl.errors import DittoctlError, DittoError
 
@@ -147,3 +156,66 @@ def test_rate_limiter_spaces_calls():
 def test_rate_must_be_positive():
     with pytest.raises(DittoctlError):
         RateLimiter(0)
+
+
+def test_max_failures_stops_starting_new_things():
+    def operation(thing_id):
+        raise DittoError(500, "internal.error", "boom")
+
+    summary = run_bulk([f"a:{i}" for i in range(10)], operation, concurrency=1, max_failures=2)
+    assert summary.stopped
+    # things already started when the 2nd failure came in still finish
+    assert 2 <= summary.processed <= 3
+    assert summary.failures == summary.processed
+
+
+def test_max_failures_reached_by_the_last_thing_is_no_stop():
+    def operation(thing_id):
+        raise DittoError(500, "internal.error", "boom")
+
+    summary = run_bulk(["a:1", "a:2"], operation, concurrency=1, max_failures=2)
+    assert not summary.stopped
+    assert summary.processed == 2
+
+
+def test_max_failures_is_not_reached_by_successes():
+    summary = run_bulk(["a:1", "a:2"], lambda i: Outcome(i, Category.OK), max_failures=1)
+    assert not summary.stopped
+    assert summary.processed == 2
+
+
+def _wot_failure(thing_id, details):
+    return classify(
+        thing_id,
+        DittoError.from_body(
+            400, {"status": 400, "error": "wot:payload.validation.error", "message": "m", "validationDetails": details}
+        ),
+    )
+
+
+def test_failure_summary_by_path_counts_each_path_and_reason():
+    summary = FailureSummary("path")
+    summary.add(_wot_failure("a:1", {"/attributes/serial": [": {type=integer found, string expected}"]}))
+    summary.add(_wot_failure("a:2", {"/attributes/serial": [": {type=integer found, string expected}"]}))
+    summary.add(
+        _wot_failure("a:3", {"/attributes/floor": [": {type=string found, integer expected}"], "/attributes/x": ["y"]})
+    )
+    summary.add(classify("a:4", DittoError(404, "things:thing.notfound", "The thing a:4 was not found")))
+    summary.add(Outcome("a:5", Category.OK))
+    rows = summary.rows()
+    assert rows[0] == {
+        "count": 2,
+        "status": 400,
+        "error": "wot:payload.validation.error",
+        "path": "/attributes/serial",
+        "reason": "{type=integer found, string expected}",
+        "example": "a:1",
+    }
+    assert {(r["path"], r["count"]) for r in rows[1:]} == {("/attributes/floor", 1), ("/attributes/x", 1), (None, 1)}
+
+
+def test_failure_summary_by_error_ignores_messages():
+    summary = FailureSummary("error")
+    for i in range(3):
+        summary.add(classify(f"a:{i}", DittoError(404, "things:thing.notfound", f"The thing a:{i} was not found")))
+    assert summary.rows() == [{"count": 3, "status": 404, "error": "things:thing.notfound", "example": "a:0"}]

@@ -6,6 +6,13 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Added
+
+- `--max-failures N` for bulk commands: stops starting new things after N failures; with `--journal`, the run
+  continues with `--resume`.
+- `--summary-by error|path` for bulk commands: counts the failures per Ditto error, or per error, WoT validation
+  path and reason, with an example thing per group. Printed after the run, or as a JSON line with `--results`.
+
 ### Changed
 
 - Id-only searches (`-o ids`) and the selection of things for bulk writes page through the search results by

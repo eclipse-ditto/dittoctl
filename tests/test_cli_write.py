@@ -15,6 +15,7 @@
 # SPDX-License-Identifier: EPL-2.0 AND CC0-1.0
 # Assisted-by: Anthropic Claude Opus 5.5 (claude-opus-5-5)
 import json
+import re
 
 import click
 import httpx
@@ -334,3 +335,38 @@ def test_messages_are_not_retried(run, ditto):
     result = run("--url", URL, "messages", "send", "reboot", A, "--timeout", "0")
     assert result.exit_code == ExitCode.PARTIAL_FAILURE
     assert route.call_count == 1
+
+
+def test_summary_by_path_after_the_run(run, ditto):
+    for thing in (A, B):
+        ditto.patch(f"/api/2/things/{thing}").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    result = run("--url", URL, "things", "set", "attributes/serial", "42", A, B, "--summary-by", "path")
+    assert result.exit_code == ExitCode.PARTIAL_FAILURE
+    assert "Failures by path:" in result.stderr
+    assert "2  400 wot:payload.validation.error  /attributes/serial  {type=integer found, string expected}" in (
+        result.stderr
+    )
+
+
+def test_summary_by_with_results_is_a_json_line(run, ditto):
+    ditto.patch(f"/api/2/things/{A}").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    result = run(
+        "--url", URL, "things", "set", "attributes/serial", "42", A, "--summary-by", "error", "--results", "failures"
+    )  # fmt: skip
+    lines = [json.loads(line) for line in result.stdout.splitlines()]
+    assert lines[1] == {
+        "failuresBy": "error",
+        "groups": [{"count": 1, "status": 400, "error": "wot:payload.validation.error", "example": A}],
+    }
+    assert "summary" in lines[2]
+
+
+def test_max_failures_stops_the_run(run, ditto):
+    ids = [f"org.example:t{i}" for i in range(5)]
+    for thing in ids:
+        ditto.patch(f"/api/2/things/{thing}").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    result = run(
+        "--url", URL, "things", "set", "attributes/serial", "42", *ids, "--max-failures", "2", "--concurrency", "1"
+    )  # fmt: skip
+    assert result.exit_code == ExitCode.PARTIAL_FAILURE
+    assert re.search(r"stopped after [23] failed things \(--max-failures 2\), [23] of 5 processed", result.stderr)
