@@ -107,6 +107,19 @@ def migrate_subjects(
     return migrated, changes
 
 
+def matching_subjects(
+    policy: dict[str, Any], pattern: re.Pattern[str], labels: Collection[str] | None = None
+) -> list[str]:
+    """The subject ids of the policy (in the given entries) that fully match ``pattern``."""
+    return [
+        subject_id
+        for label, entry in policy.get("entries", {}).items()
+        if not labels or label in labels
+        for subject_id in entry.get("subjects", {})
+        if pattern.fullmatch(subject_id)
+    ]
+
+
 def subject_migration_operation(
     client: DittoClient,
     pattern: re.Pattern[str],
@@ -129,7 +142,13 @@ def subject_migration_operation(
                 raise DittoctlError(f"unexpected policy JSON for {policy_id}")
             migrated, changes = migrate_subjects(policy, pattern, template, labels=labels, remove_old=remove_old)
             if not changes:
-                return Outcome(policy_id, Category.UNCHANGED, message="no matching subjects to migrate")
+                matched = len(matching_subjects(policy, pattern, labels))
+                message = (
+                    f"already migrated: the new subjects exist ({matched} matching)"
+                    if matched
+                    else "no matching subjects"
+                )
+                return Outcome(policy_id, Category.UNCHANGED, message=message)
             described = [c.describe() for c in changes]
             if dry_run:
                 return Outcome(policy_id, Category.PLANNED, detail={"policyId": policy_id, "changes": described})

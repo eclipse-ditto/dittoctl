@@ -108,6 +108,17 @@ def test_subject_migration_dry_run_and_unchanged(client):
     assert planned.detail["changes"] == [f"users: add oldidp:{U1} -> newidp:fed-sub:{U1}"]
     nothing = subject_migration_operation(client, re.compile("nomatch:.*"), "x")("ns:p")
     assert nothing.category == Category.UNCHANGED
+    assert nothing.message == "no matching subjects"
+
+
+@respx.mock
+def test_subject_migration_reports_already_migrated_policies(client):
+    """Matching subjects whose new subjects exist are reported as migrated, not as missing."""
+    migrated, _ = migrate_subjects(POLICY, PATTERN, TEMPLATE)
+    respx.get(f"{BASE}/api/2/policies/ns:p").mock(return_value=httpx.Response(200, json=migrated))
+    outcome = subject_migration_operation(client, PATTERN, TEMPLATE, dry_run=True)("ns:p")
+    assert outcome.category == Category.UNCHANGED
+    assert outcome.message == "already migrated: the new subjects exist (1 matching)"
 
 
 @pytest.mark.parametrize(

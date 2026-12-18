@@ -22,6 +22,10 @@ All notable changes to dittoctl are documented in this file. The format is based
 - The `validationDetails` of Ditto's WoT validation errors (which path failed, and why) are no longer dropped:
   they're part of the `--results` lines, a new last column of `--failed-out`, the failure samples of bulk commands
   and the error output of single requests.
+- The help of `--dry-run` says whether dittoctl or Ditto checks the planned requests: write commands only print them
+  locally, while `things migrate-definition --dry-run` lets Ditto compute and check each migration.
+- `policies subjects migrate` reports policies whose matching subjects already have their new subjects as
+  "already migrated", instead of "no matching subjects to migrate".
 
 ## [0.1.2] - 2026-12-17
 
