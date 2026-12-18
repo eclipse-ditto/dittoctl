@@ -164,9 +164,20 @@ def test_max_failures_stops_starting_new_things():
 
     summary = run_bulk([f"a:{i}" for i in range(10)], operation, concurrency=1, max_failures=2)
     assert summary.stopped
-    # things already started when the 2nd failure came in still finish
-    assert 2 <= summary.processed <= 3
-    assert summary.failures == summary.processed
+    assert summary.processed == 2
+    assert summary.failures == 2
+
+
+def test_max_failures_lets_running_things_finish():
+    running = threading.Barrier(4)
+
+    def operation(thing_id):
+        running.wait(timeout=5)  # all 4 run at the same time, then fail
+        raise DittoError(500, "internal.error", "boom")
+
+    summary = run_bulk([f"a:{i}" for i in range(20)], operation, concurrency=4, max_failures=1)
+    assert summary.stopped
+    assert summary.processed == 4
 
 
 def test_max_failures_reached_by_the_last_thing_is_no_stop():

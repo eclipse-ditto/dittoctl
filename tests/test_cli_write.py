@@ -15,7 +15,6 @@
 # SPDX-License-Identifier: EPL-2.0 AND CC0-1.0
 # Assisted-by: Anthropic Claude Opus 5.5 (claude-opus-5-5)
 import json
-import re
 
 import click
 import httpx
@@ -369,4 +368,4 @@ def test_max_failures_stops_the_run(run, ditto):
         "--url", URL, "things", "set", "attributes/serial", "42", *ids, "--max-failures", "2", "--concurrency", "1"
     )  # fmt: skip
     assert result.exit_code == ExitCode.PARTIAL_FAILURE
-    assert re.search(r"stopped after [23] failed things \(--max-failures 2\), [23] of 5 processed", result.stderr)
+    assert "stopped after 2 failed things (--max-failures 2), 2 of 5 processed" in result.stderr

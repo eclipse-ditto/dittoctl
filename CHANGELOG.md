@@ -31,8 +31,9 @@ Things that work differently than in 0.1.x, and what to do if a script depends o
   to switch the validation of one Thing Model, e.g. during a migration. `relax` creates a scoped override matching
   exactly the model URL that only logs violations (`--mode warn`, default) or skips validation (`--mode off`);
   `strict` deletes it again.
-- `--max-failures N` for bulk commands: stops starting new things after N failures; things in flight finish, so with
-  `--concurrency` above 1 a few more failures can be counted. With `--journal`, the run continues with `--resume`.
+- `--max-failures N` for bulk commands: stops starting new things after N failures; things already running finish,
+  so with `--concurrency` above 1 a few more failures can be counted. With `--journal`, the run continues with
+  `--resume`, which also retries the failed things.
   The summary line of `--results` has `"stoppedByMaxFailures": true` then.
 - `--summary-by error|path` for bulk commands: counts the failures per Ditto error, or per error, WoT validation
   path and reason, with an example thing per group. Printed after the run, or as a JSON line before the summary line

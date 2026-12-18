@@ -288,7 +288,8 @@ def run_bulk(
     """Run ``operation`` for each thing id with up to ``concurrency`` in flight.
 
     Errors raised by an operation are classified per thing and don't stop the run, unless ``max_failures`` are
-    reached: then no new things are started, the ones in flight finish, and the summary has ``stopped`` set.
+    reached: then no new things are started (counted as soon as an operation fails, also with several things in
+    flight), the ones already running finish, and the summary has ``stopped`` set.
     Ctrl+C likewise stops submitting new things, waits for the ones in flight and returns a summary with
     ``interrupted`` set. With a journal, both can be resumed.
     """
@@ -302,18 +303,35 @@ def run_bulk(
     limiter = RateLimiter(rate) if rate else None
     started = time.monotonic()
 
-    def task(thing_id: str) -> Outcome:
+    # counted by the workers as soon as an outcome is known: a worker starts the next queued thing before the main
+    # thread has seen the previous outcome, so the summary's count would let a few more things start
+    failed_in_workers = 0
+    failed_lock = threading.Lock()
+    stop = threading.Event()
+
+    def task(thing_id: str) -> Outcome | None:
+        nonlocal failed_in_workers
+        if stop.is_set():
+            return None  # not started: --max-failures was reached
         if limiter:
             limiter.acquire()
         try:
-            return operation(thing_id)
+            outcome = operation(thing_id)
         except Exception as e:
-            return classify(thing_id, e)
+            outcome = classify(thing_id, e)
+        if max_failures is not None and outcome.failed:
+            with failed_lock:
+                failed_in_workers += 1
+                if failed_in_workers >= max_failures:
+                    stop.set()
+        return outcome
 
-    def finish(future: Future[Outcome]) -> None:
+    def finish(future: Future[Outcome | None]) -> None:
         if future.cancelled():
             return
         outcome = future.result()
+        if outcome is None:
+            return
         summary.counts[outcome.category] += 1
         if journal:
             journal.record(outcome)
@@ -323,10 +341,10 @@ def run_bulk(
             on_outcome(outcome)
 
     def failures_reached() -> bool:
-        return max_failures is not None and summary.failures >= max_failures
+        return stop.is_set()
 
     executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="dittoctl-bulk")
-    in_flight: set[Future[Outcome]] = set()
+    in_flight: set[Future[Outcome | None]] = set()
     try:
         for thing_id in pending:
             while len(in_flight) >= concurrency * 2:
