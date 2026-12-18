@@ -68,6 +68,14 @@ def _confirm(action: str, yes: bool) -> None:
         raise AbortedError("not confirmed")
 
 
+def _emit_written(body: object, what: str) -> None:
+    """Ditto answers some writes with the written config, others with an empty body."""
+    if body is None:
+        output.info(f"Wrote {what}.")
+    else:
+        output.emit(body)
+
+
 yes_option = click.option("-y", "--yes", is_flag=True, help="Don't ask for confirmation.")
 data_option = click.option("-d", "--data", "data", required=True, metavar="JSON|@FILE|-", help="The config as JSON.")
 
@@ -92,7 +100,7 @@ def config_merged(state: AppState) -> None:
 @pass_state
 def config_put(state: AppState, data: str) -> None:
     """Create or replace the global dynamic config."""
-    output.emit(wot_config.put_config(state.client(), read_json(data)))
+    _emit_written(wot_config.put_config(state.client(), read_json(data)), "the global WoT validation config")
 
 
 @config_group.command("delete")
@@ -142,7 +150,9 @@ def scope_put(state: AppState, scope_id: str, data: str) -> None:
       {"validation-context": {"thing-definition-patterns": ["^https://models.example.org/gateway-8.0.0.tm.jsonld$"]},
        "config-overrides": {"alternative-thing-definitions": ["https://models.example.org/gateway-9.1.0.tm.jsonld"]}}
     """
-    output.emit(wot_config.put_scope(state.client(), scope_id, read_json(data)))
+    _emit_written(
+        wot_config.put_scope(state.client(), scope_id, read_json(data)), f"the WoT validation scope '{scope_id}'"
+    )
 
 
 @scope_group.command("delete")
@@ -180,7 +190,9 @@ def relax(state: AppState, model_url: str, feature: bool, scope_id: str | None, 
     Creates a scoped override for exactly this model URL; running it again replaces it. Undo with 'strict'.
     """
     section = wot_config.model_scope(model_url, mode=mode, feature=feature, scope_id=scope_id)
-    output.emit(wot_config.put_scope(state.client(), section[wot_config.SCOPE_ID], section))
+    written = wot_config.put_scope(state.client(), section[wot_config.SCOPE_ID], section)
+    if written is not None:
+        output.emit(written)
     output.info(
         f"Relaxed ({mode}) the validation of {'features' if feature else 'things'} with {model_url} "
         f"(scope '{section[wot_config.SCOPE_ID]}'); undo with 'wot config strict {model_url}'."

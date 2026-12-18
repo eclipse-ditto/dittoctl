@@ -96,6 +96,18 @@ def test_scope_put_fills_in_the_scope_id(run, ditto):
     assert json.loads(route.calls.last.request.content) == {"scope-id": "s1", "config-overrides": {"enabled": False}}
 
 
+def test_writes_answered_without_a_body_print_no_null(run, ditto):
+    ditto.put("/devops/wot/config/dynamicConfigs/s1").mock(return_value=httpx.Response(204))
+    ditto.put(f"/devops/wot/config/dynamicConfigs/{SCOPE}").mock(return_value=httpx.Response(204))
+    put = run("--url", URL, "wot", "config", "scope", "put", "s1", "-d", "{}")
+    assert put.exit_code == 0, put.stderr
+    assert put.stdout == ""
+    assert "Wrote the WoT validation scope 's1'." in put.stderr
+    relaxed = run("--url", URL, "wot", "config", "relax", MODEL)
+    assert relaxed.exit_code == 0, relaxed.stderr
+    assert relaxed.stdout == ""
+
+
 def test_scope_put_rejects_a_different_scope_id(run, ditto):
     result = run("--url", URL, "wot", "config", "scope", "put", "s1", "-d", '{"scope-id": "s2"}')
     assert result.exit_code == ExitCode.ERROR
