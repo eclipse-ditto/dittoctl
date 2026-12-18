@@ -13,7 +13,8 @@ Things that work differently than in 0.1.x, and what to do if a script depends o
 - **Id-only searches page instead of streaming.** `things search -o ids` and the selection of things for bulk writes
   (`--query`) page through the search results, also in contexts added with 0.1.x. To stream them via SSE again,
   add the context with `config add-context ... --search-streaming`, or pass `--transport sse` to a single search.
-- **`connections metrics` prints a table.** Pass `-o json` to get Ditto's response as before.
+- **`connections metrics` prints a table** of the metric types with messages in the last 24 hours (`--all`: all of
+  them). Pass `-o json` to get Ditto's response as before.
 - **`--failed-out` files have a sixth column**, `validationDetails` (compact JSON, empty for other errors), and the
   header line names it. Reading the first column (`cut -f1`, or as an id file) works as before.
 - **`--results` lines and agent-mode errors have a `validationDetails` field** for WoT validation errors, and human
@@ -39,7 +40,7 @@ Things that work differently than in 0.1.x, and what to do if a script depends o
   path and reason, with an example thing per group. Printed after the run, or as a JSON line before the summary line
   with `--results`.
 - `connections metrics --failures` shows only the rows with failures in the last 24 hours, `--no-sources` only the
-  connection-wide rows, and `-o ndjson` the rows as JSON lines.
+  connection-wide rows, `--all` also the metric types without messages, and `-o ndjson` the rows as JSON lines.
 
 ### Changed
 

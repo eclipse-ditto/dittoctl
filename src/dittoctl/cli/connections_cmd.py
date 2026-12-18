@@ -219,13 +219,17 @@ METRICS_COLUMNS += ("FAILED 1M", "FAILED 1H", "FAILED 24H", "LAST FAILURE")
 @click.argument("connection_id")
 @click.option("--failures", is_flag=True, help="Only the metric types with failures in the last 24 hours.")
 @click.option("--sources/--no-sources", default=True, help="Include the rows per source and target address.")
+@click.option("--all", "all_rows", is_flag=True, help="Include the metric types without messages in the last 24 hours.")
 @output_option(("table", "json", "ndjson"), "table")
 @pass_state
-def metrics(state: AppState, connection_id: str, failures: bool, sources: bool, output_format: str) -> None:
+def metrics(
+    state: AppState, connection_id: str, failures: bool, sources: bool, all_rows: bool, output_format: str
+) -> None:
     """Show a connection's message metrics: successes and failures in the last minute, hour and day.
 
-    One row per direction, address and metric type: '(all)' rows count the whole connection, the others a source
-    or target address. -o json shows Ditto's response as is; -o ndjson the rows as JSON lines.
+    One row per direction, address and metric type with messages in the last 24 hours (--all: also the others):
+    '(all)' rows count the whole connection, the others a source or target address. -o json shows Ditto's response
+    as is; -o ndjson the rows as JSON lines.
     """
     body = state.client().get(connection_path(connection_id, "metrics")).body or {}
     if output_format == "json":
@@ -234,7 +238,9 @@ def metrics(state: AppState, connection_id: str, failures: bool, sources: bool, 
     rows = [
         row
         for row in metrics_rows(body)
-        if (sources or row["address"] == ALL_ADDRESSES) and (not failures or row["failure"]["PT24H"])
+        if (sources or row["address"] == ALL_ADDRESSES)
+        and (not failures or row["failure"]["PT24H"])
+        and (all_rows or row["success"]["PT24H"] or row["failure"]["PT24H"])
     ]
     if output_format == "ndjson":
         output.emit(rows, "ndjson")
@@ -242,7 +248,10 @@ def metrics(state: AppState, connection_id: str, failures: bool, sources: bool, 
     if body.get("containsFailures"):
         output.warn(f"{connection_id} has failures")
     if not rows:
-        output.info("No metrics with failures." if failures else "No metrics.")
+        if failures:
+            output.info("No failures in the last 24 hours.")
+        else:
+            output.info("No messages in the last 24 hours." if not all_rows else "No metrics.")
         return
 
     def counts(row: dict[str, Any], kind: str) -> tuple[str, ...]:

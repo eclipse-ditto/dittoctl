@@ -330,7 +330,11 @@ METRICS = {
     "connectionId": "c1",
     "containsFailures": True,
     "connectionMetrics": {
-        "inbound": {"consumed": _typed((1, 60, 1440), (0, 0, 0)), "mapped": _typed((1, 59, 1430), (0, 1, 10), "t1")},
+        "inbound": {
+            "consumed": _typed((1, 60, 1440), (0, 0, 0)),
+            "mapped": _typed((1, 59, 1430), (0, 1, 10), "t1"),
+            "throttled": _typed((0, 0, 0), (0, 0, 0)),
+        },
         "outbound": {"published": _typed((0, 5, 50), (0, 0, 0))},
     },
     "sourceMetrics": {"addressMetrics": {"telemetry/x": {"mapped": _typed((1, 59, 1430), (0, 1, 10), "t1")}}},
@@ -345,6 +349,7 @@ def test_metrics_rows():
     assert [(r["direction"], r["address"], r["type"]) for r in rows] == [
         ("inbound", "(all)", "consumed"),
         ("inbound", "(all)", "mapped"),
+        ("inbound", "(all)", "throttled"),
         ("outbound", "(all)", "published"),
         ("inbound", "telemetry/x", "mapped"),
     ]
@@ -360,6 +365,8 @@ def test_cli_connection_metrics_table(run, ditto):
     assert lines[0].split()[:4] == ["DIRECTION", "ADDRESS", "TYPE", "OK"]
     assert lines[2].split() == ["inbound", "(all)", "mapped", "1", "59", "1430", "0", "1", "10", "t1"]
     assert "c1 has failures" in result.stderr
+    assert "throttled" not in result.stdout
+    assert "throttled" in run("--url", URL, "connections", "metrics", "c1", "--all").stdout
 
     failures = run("--url", URL, "connections", "metrics", "c1", "--failures", "--no-sources", "-o", "ndjson")
     assert [json.loads(line)["type"] for line in failures.stdout.splitlines()] == ["mapped"]

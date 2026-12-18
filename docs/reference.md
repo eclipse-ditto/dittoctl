@@ -413,13 +413,14 @@ Usage: dittoctl connections metrics [OPTIONS] CONNECTION_ID
 
   Show a connection's message metrics: successes and failures in the last minute, hour and day.
 
-  One row per direction, address and metric type: '(all)' rows count the whole connection, the
-  others a source or target address. -o json shows Ditto's response as is; -o ndjson the rows as
-  JSON lines.
+  One row per direction, address and metric type with messages in the last 24 hours (--all: also the
+  others): '(all)' rows count the whole connection, the others a source or target address. -o json
+  shows Ditto's response as is; -o ndjson the rows as JSON lines.
 
 Options:
   --failures                      Only the metric types with failures in the last 24 hours.
   --sources / --no-sources        Include the rows per source and target address.
+  --all                           Include the metric types without messages in the last 24 hours.
   -o, --output [table|json|ndjson]
                                   Output format.  [default: table]
   -h, --help                      Show this message and exit.
