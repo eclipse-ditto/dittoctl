@@ -118,6 +118,24 @@ def test_search_table(run, ditto):
     assert lines[2].split() == ["org.example:b", "office"]
 
 
+@pytest.mark.parametrize("command", ["search", "export"])
+def test_columns_are_requested_as_fields(run, ditto, command):
+    """Without --fields, the --columns are requested: Ditto only returns _modified etc. when asked for them."""
+    result = run("--url", URL, "things", command, "-o", "csv", "--columns", "thingId, _modified")
+    assert result.exit_code == 0, result.stderr
+    assert ditto.calls.last.request.url.params["fields"] == "thingId,_modified"
+
+
+def test_fields_win_over_columns(run, ditto):
+    run("--url", URL, "things", "export", "--fields", "thingId,attributes", "--columns", "thingId,attributes/room")
+    assert ditto.calls.last.request.url.params["fields"] == "thingId,attributes"
+
+
+def test_columns_dont_restrict_json_output(run, ditto):
+    run("--url", URL, "things", "search", "-o", "ndjson", "--columns", "thingId")
+    assert "fields" not in ditto.calls.last.request.url.params
+
+
 def test_invalid_filter_is_rejected_before_sending(run, ditto):
     result = run("--url", URL, "things", "search", "-f", "eq(attributes/room,lab)")
     assert result.exit_code == ExitCode.ERROR

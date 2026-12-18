@@ -1409,7 +1409,8 @@ Options:
                                   Ditto's SSE search 'sse' stream. 'auto' streams when only thing
                                   ids are needed (-o ids) and the context was added with --search-
                                   streaming, else it pages.  [default: auto]
-  --columns PATH[,PATH]           Fixed columns (paths like attributes/location).
+  --columns PATH[,PATH]           Fixed columns (paths like attributes/location or _modified); also
+                                  the fields requested from Ditto unless --fields is given.
   --discover-rows INTEGER         Rows to inspect for column discovery; 0 inspects all (buffers the
                                   whole result).  [default: 100]
   --short-headers                 Use the shortest unambiguous path suffix as header.
@@ -1702,7 +1703,8 @@ Options:
                                   Ditto's SSE search 'sse' stream. 'auto' streams when only thing
                                   ids are needed (-o ids) and the context was added with --search-
                                   streaming, else it pages.  [default: auto]
-  --columns PATH[,PATH]           Fixed columns (paths like attributes/location).
+  --columns PATH[,PATH]           Fixed columns (paths like attributes/location or _modified); also
+                                  the fields requested from Ditto unless --fields is given.
   --discover-rows INTEGER         Rows to inspect for column discovery; 0 inspects all (buffers the
                                   whole result).  [default: 100]
   --short-headers                 Use the shortest unambiguous path suffix as header.

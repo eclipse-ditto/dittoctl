@@ -93,14 +93,28 @@ def transport_option(f: F) -> F:
     )(f)
 
 
-def effective_fields(fields: str | None, output_format: str | None) -> str | None:
-    """With ``-o ids`` and no explicit fields, only the thing id is fetched."""
-    return "thingId" if fields is None and output_format == "ids" else fields
+def effective_fields(fields: str | None, output_format: str | None, columns: str | None = None) -> str | None:
+    """The ``fields`` to request when none are given: the thing id for ``-o ids``, the ``--columns`` for tables.
+
+    Ditto returns ``_modified``, ``_created``, ``_revision`` and ``_metadata`` only when they are requested.
+    """
+    if fields is not None:
+        return fields
+    if output_format == "ids":
+        return "thingId"
+    if columns and output_format in ("table", "csv"):
+        return ",".join(c.strip() for c in columns.split(",") if c.strip()) or None
+    return None
 
 
 def tabular_options(f: F) -> F:
     options = [
-        click.option("--columns", metavar="PATH[,PATH]", help="Fixed columns (paths like attributes/location)."),
+        click.option(
+            "--columns",
+            metavar="PATH[,PATH]",
+            help="Fixed columns (paths like attributes/location or _modified); also the fields requested from Ditto "
+            "unless --fields is given.",
+        ),
         click.option(
             "--discover-rows",
             type=int,
@@ -299,7 +313,7 @@ def search(
         state.client(),
         rql_filter=resolve_filter(rql_filter, not no_validate),
         namespaces=resolve_namespaces(state, namespaces),
-        fields=effective_fields(fields, output_format),
+        fields=effective_fields(fields, output_format, opts.get("columns")),
         sort=sort,
         limit=default_limit + 1 if default_limit else limit,
         page_size=page_size,
@@ -366,7 +380,7 @@ def export(
         client,
         rql_filter=rql_filter,
         namespaces=ns,
-        fields=effective_fields(fields, output_format),
+        fields=effective_fields(fields, output_format, opts.get("columns")),
         sort=sort,
         limit=default_limit + 1 if default_limit else limit,
         transport=Transport(transport),

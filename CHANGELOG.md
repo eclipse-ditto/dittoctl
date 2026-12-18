@@ -14,6 +14,12 @@ All notable changes to dittoctl are documented in this file. The format is based
   about 7 minutes instead of 14 seconds. Contexts added with `config add-context ... --search-streaming` still
   stream id-only searches.
 
+### Fixed
+
+- `things search` and `things export` with `--columns` but without `--fields` request the columns as fields.
+  Ditto only returns `_modified`, `_created`, `_revision` and `_metadata` when they are requested, so these
+  columns were empty, and every thing was fetched in full.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added
