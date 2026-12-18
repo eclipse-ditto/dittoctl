@@ -6,6 +6,8 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Behavior changes
 
 Things that work differently than in 0.1.x, and what to do if a script depends on the old behavior:
@@ -137,7 +139,8 @@ Requires Python 3.11+. A few features need Ditto 3.9 or later, e.g. `policies ge
   as a `curl` command with the token redacted.
 - Shell completion for bash, zsh and fish.
 
-[Unreleased]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/eclipse-ditto/dittoctl/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/eclipse-ditto/dittoctl/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/eclipse-ditto/dittoctl/releases/tag/v0.1.0
