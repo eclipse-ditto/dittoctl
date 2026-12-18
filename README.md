@@ -116,8 +116,9 @@ Bulk runs use `--concurrency` (default 8) parallel requests, optionally limited 
 a summary per result: `ok`, `unchanged`, `condition-not-met`, `exists`, `conflict`, `not-found`, `failed`.
 `--failed-out FILE` lists the failed things; the file can be passed back as `--ids-file` to retry them.
 `--journal FILE` records finished things, so that a run interrupted with Ctrl+C continues with `--resume`.
-`--results failures|all` prints a JSON line per thing on stdout (failures with Ditto's error and its description),
-then a summary line. Exit code 2 means some things failed.
+`--results failures|all` prints a JSON line per thing on stdout (failures with Ditto's error, its description and,
+for WoT validation errors, the `validationDetails` per path), then a summary line. Exit code 2 means some things
+failed.
 
 ## Policies
 

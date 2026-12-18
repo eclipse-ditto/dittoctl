@@ -147,7 +147,47 @@ def test_failures_show_dittos_description(run, ditto, tmp_path):
     failed = tmp_path / "failed.tsv"
     result = run("--url", URL, "things", "set", "attributes/x", "1", A, "--failed-out", str(failed))
     assert "not defined in the model: [x]" in result.stderr
-    assert failed.read_text().splitlines()[1].endswith("not defined in the model: [x]")
+    assert failed.read_text().splitlines()[1].split("\t")[4].endswith("not defined in the model: [x]")
+
+
+WOT_ERROR = {
+    "status": 400,
+    "error": "wot:payload.validation.error",
+    "message": "The provided payload did not conform to the specified WoT (Web of Things) model.",
+    "description": "The payload did not conform to the JSON schema of the WoT TM. Check the validation details.",
+    "validationDetails": {
+        "/attributes/serial": [": {type=integer found, string expected}"],
+        "/attributes/floor": [": {type=string found, integer expected}"],
+    },
+}
+
+
+def test_failures_show_dittos_validation_details(run, ditto, tmp_path):
+    ditto.patch(f"/api/2/things/{A}").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    failed = tmp_path / "failed.tsv"
+    result = run(
+        "--url", URL, "things", "set", "attributes/serial", "42", A,
+        "--failed-out", str(failed), "--results", "failures",
+    )  # fmt: skip
+    assert result.exit_code == ExitCode.PARTIAL_FAILURE
+    line = json.loads(result.stdout.splitlines()[0])
+    assert line["validationDetails"] == WOT_ERROR["validationDetails"]
+    assert json.loads(failed.read_text().splitlines()[1].split("\t")[5]) == WOT_ERROR["validationDetails"]
+
+
+def test_failure_samples_list_the_validation_details(run, ditto):
+    ditto.patch(f"/api/2/things/{A}").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    result = run("--url", URL, "things", "set", "attributes/serial", "42", A)
+    assert "/attributes/serial: {type=integer found, string expected}" in result.stderr
+    assert "/attributes/floor: {type=string found, integer expected}" in result.stderr
+
+
+def test_single_request_errors_show_the_validation_details(run, ditto):
+    ditto.put(f"/api/2/things/{A}/attributes/serial").mock(return_value=httpx.Response(400, json=WOT_ERROR))
+    human = run("--url", URL, "api", "PUT", f"/api/2/things/{A}/attributes/serial", "-d", "42")
+    assert "/attributes/serial: {type=integer found, string expected}" in human.stderr
+    agent = run("--agent", "--url", URL, "api", "PUT", f"/api/2/things/{A}/attributes/serial", "-d", "42")
+    assert json.loads(agent.stderr.strip().splitlines()[-1])["validationDetails"] == WOT_ERROR["validationDetails"]
 
 
 def test_array_remove_has_no_as_set(run):

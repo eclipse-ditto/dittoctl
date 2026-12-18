@@ -113,7 +113,7 @@ def test_failure_log_can_be_read_back_as_ids(tmp_path):
 
     run_bulk(["a:1", "a:2"], operation, failure_log=FailureLog(log_path))
     text = log_path.read_text()
-    assert text.startswith("# thingId\tstatus\terror\tmessage\tdescription\n")
+    assert text.startswith("# thingId\tstatus\terror\tmessage\tdescription\tvalidationDetails\n")
     assert "\ta:" not in text.split("\n", 1)[1]  # tabs/newlines in messages are flattened
     assert sorted(read_ids(text.splitlines())) == ["a:1", "a:2"]
 

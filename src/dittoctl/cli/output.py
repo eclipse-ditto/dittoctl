@@ -139,6 +139,7 @@ def error(exc: DittoctlError) -> None:
                 status=exc.status,
                 error=exc.error,
                 description=exc.description,
+                validationDetails=exc.validation_details,
                 href=exc.href,
                 correlationId=exc.correlation_id,
             )
@@ -150,6 +151,8 @@ def error(exc: DittoctlError) -> None:
     if isinstance(exc, DittoError):
         if exc.description:
             console.print(f"  {escape(exc.description)}", highlight=False)
+        for line in exc.detail_lines():
+            console.print(f"    {escape(line)}", highlight=False)
         if exc.href:
             console.print(f"  See {escape(exc.href)}", style="dim", highlight=False)
         if exc.correlation_id:

@@ -64,6 +64,14 @@ class InterruptedRunError(DittoctlError):
     exit_code = ExitCode.INTERRUPTED
 
 
+def format_validation_details(details: dict[str, list[str]] | None, limit: int = 10) -> list[str]:
+    """Ditto's validation details as ``path: reason`` lines, at most ``limit`` plus a line for the rest."""
+    lines = [f"{path}: {reason.removeprefix(': ')}" for path, reasons in (details or {}).items() for reason in reasons]
+    if len(lines) > limit:
+        return [*lines[:limit], f"... and {len(lines) - limit} more"]
+    return lines
+
+
 class DittoError(DittoctlError):
     """An error response returned by Ditto.
 
@@ -103,6 +111,25 @@ class DittoError(DittoctlError):
         if self.error:
             head += f" {self.error}"
         return f"{head}: {self.message}" if self.message else head
+
+    @property
+    def validation_details(self) -> dict[str, list[str]] | None:
+        """Why a payload didn't conform to the thing's WoT model, per JSON pointer.
+
+        Ditto sends them with ``wot:payload.validation.error``, e.g.
+        ``{"/attributes/serial": [": {type=integer found, string expected}"]}``.
+        """
+        details = self.body.get("validationDetails") if isinstance(self.body, dict) else None
+        if not isinstance(details, dict) or not details:
+            return None
+        return {
+            str(path): [str(r) for r in reasons] if isinstance(reasons, list) else [str(reasons)]
+            for path, reasons in details.items()
+        }
+
+    def detail_lines(self, limit: int = 10) -> list[str]:
+        """The validation details as ``path: reason`` lines, at most ``limit``."""
+        return format_validation_details(self.validation_details, limit)
 
     @property
     def condition_failed(self) -> bool:

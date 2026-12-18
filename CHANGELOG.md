@@ -19,6 +19,9 @@ All notable changes to dittoctl are documented in this file. The format is based
 - `things search` and `things export` with `--columns` but without `--fields` request the columns as fields.
   Ditto only returns `_modified`, `_created`, `_revision` and `_metadata` when they are requested, so these
   columns were empty, and every thing was fetched in full.
+- The `validationDetails` of Ditto's WoT validation errors (which path failed, and why) are no longer dropped:
+  they're part of the `--results` lines, a new last column of `--failed-out`, the failure samples of bulk commands
+  and the error output of single requests.
 
 ## [0.1.2] - 2026-12-17
 

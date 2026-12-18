@@ -35,12 +35,20 @@ from dittoctl.cli.state import AppState
 from dittoctl.cli.things_cmd import resolve_filter, resolve_namespaces
 from dittoctl.core.bulk import Category, FailureLog, Journal, Outcome, Summary, run_bulk
 from dittoctl.core.selectors import Selection, resolve
-from dittoctl.errors import AbortedError, DittoctlError, ExitCode, InterruptedRunError
+from dittoctl.errors import (
+    AbortedError,
+    DittoctlError,
+    ExitCode,
+    InterruptedRunError,
+    format_validation_details,
+)
 
 F = TypeVar("F", bound=Callable[..., Any])
 DRY_RUN_SAMPLES = 3
 # failed things whose error is shown directly; all of them go to --failed-out
 FAILURE_SAMPLES = 3
+# validation detail lines shown per failure sample
+DETAIL_LINES = 5
 RESULTS = ("none", "failures", "all")
 
 
@@ -273,6 +281,8 @@ def execute(
             output.warn(f"{failure.thing_id}: {reason}: {failure.message or ''}".rstrip(": "))
             if failure.description:
                 output.info(f"  {failure.description}")
+            for line in format_validation_details(failure.validation_details, DETAIL_LINES):
+                output.info(f"    {line}")
         if summary.failures > len(failure_samples):
             output.info(f"... and {summary.failures - len(failure_samples)} more")
         where = f"; all failed {noun} are listed in {options.failed_out}" if options.failed_out else ""
@@ -287,6 +297,8 @@ def result_line(outcome: Outcome, key: str = "thingId") -> dict[str, Any]:
         value = getattr(outcome, name)
         if value is not None:
             line[name] = value
+    if outcome.validation_details:
+        line["validationDetails"] = outcome.validation_details
     if outcome.category == Category.PLANNED:
         line["plan"] = outcome.detail
     return line

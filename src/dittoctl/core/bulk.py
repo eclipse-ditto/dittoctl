@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from collections import Counter
@@ -61,6 +62,8 @@ class Outcome:
     detail: Any = None
     # Ditto's explanation of an error, e.g. which fields don't conform to the thing's WoT model
     description: str | None = None
+    # per JSON pointer, why the payload didn't conform to the WoT model (wot:payload.validation.error)
+    validation_details: dict[str, list[str]] | None = None
 
     @property
     def failed(self) -> bool:
@@ -84,7 +87,15 @@ def classify(thing_id: str, exc: Exception) -> Outcome:
                 category = Category.CONFLICT
         else:
             category = Category.NOT_FOUND if exc.status == 404 else Category.FAILED
-        return Outcome(thing_id, category, exc.status, exc.error, exc.message, description=exc.description)
+        return Outcome(
+            thing_id,
+            category,
+            exc.status,
+            exc.error,
+            exc.message,
+            description=exc.description,
+            validation_details=exc.validation_details,
+        )
     if isinstance(exc, DittoctlError):
         return Outcome(thing_id, Category.FAILED, None, "dittoctl", str(exc))
     return Outcome(thing_id, Category.FAILED, None, type(exc).__name__, str(exc))
@@ -145,9 +156,9 @@ class Journal:
 
 
 class FailureLog:
-    """Writes failed things as ``id<TAB>status<TAB>error<TAB>message<TAB>description``.
+    """Writes failed things as ``id<TAB>status<TAB>error<TAB>message<TAB>description<TAB>validationDetails``.
 
-    The file can be used as ``--ids-file``.
+    The validation details are compact JSON. The file can be used as ``--ids-file``.
     """
 
     def __init__(self, path: str | Path) -> None:
@@ -161,12 +172,18 @@ class FailureLog:
         message, description = (
             (text or "").replace("\t", " ").replace("\n", " ") for text in (outcome.message, outcome.description)
         )
+        details = (
+            json.dumps(outcome.validation_details, ensure_ascii=False, separators=(",", ":"))
+            if outcome.validation_details
+            else ""
+        )
         with self._lock:
             if self._file is None:
                 self._file = self.path.open("w", encoding="utf-8")
-                self._file.write("# thingId\tstatus\terror\tmessage\tdescription\n")
+                self._file.write("# thingId\tstatus\terror\tmessage\tdescription\tvalidationDetails\n")
             self._file.write(
-                f"{outcome.thing_id}\t{outcome.status or ''}\t{outcome.error or ''}\t{message}\t{description}\n"
+                f"{outcome.thing_id}\t{outcome.status or ''}\t{outcome.error or ''}\t{message}\t{description}"
+                f"\t{details}\n"
             )
             self._file.flush()
 
