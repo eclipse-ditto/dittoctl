@@ -35,9 +35,12 @@ from dittoctl.cli.bulk_options import read_json
 from dittoctl.cli.options import duration_option, output_option, protected_write
 from dittoctl.cli.state import AppState, pass_state
 from dittoctl.core.connections import (
+    ALL_ADDRESSES,
     CONNECTIONS_PATH,
+    METRIC_WINDOWS,
     connection_path,
     log_key,
+    metrics_rows,
     redact_secrets,
     redact_uri,
     send_command,
@@ -208,12 +211,51 @@ def status(state: AppState, connection_id: str, output_format: str) -> None:
         _print_table(("KIND", "ADDRESS/CLIENT", "STATUS", "DETAILS", "SINCE"), [tuple(map(str, r)) for r in rows])
 
 
+METRICS_COLUMNS = ("DIRECTION", "ADDRESS", "TYPE", "OK 1M", "OK 1H", "OK 24H")
+METRICS_COLUMNS += ("FAILED 1M", "FAILED 1H", "FAILED 24H", "LAST FAILURE")
+
+
 @connections_group.command("metrics")
 @click.argument("connection_id")
+@click.option("--failures", is_flag=True, help="Only the metric types with failures in the last 24 hours.")
+@click.option("--sources/--no-sources", default=True, help="Include the rows per source and target address.")
+@output_option(("table", "json", "ndjson"), "table")
 @pass_state
-def metrics(state: AppState, connection_id: str) -> None:
-    """Show a connection's message metrics."""
-    output.emit(state.client().get(connection_path(connection_id, "metrics")).body)
+def metrics(state: AppState, connection_id: str, failures: bool, sources: bool, output_format: str) -> None:
+    """Show a connection's message metrics: successes and failures in the last minute, hour and day.
+
+    One row per direction, address and metric type: '(all)' rows count the whole connection, the others a source
+    or target address. -o json shows Ditto's response as is; -o ndjson the rows as JSON lines.
+    """
+    body = state.client().get(connection_path(connection_id, "metrics")).body or {}
+    if output_format == "json":
+        output.emit(body)
+        return
+    rows = [
+        row
+        for row in metrics_rows(body)
+        if (sources or row["address"] == ALL_ADDRESSES) and (not failures or row["failure"]["PT24H"])
+    ]
+    if output_format == "ndjson":
+        output.emit(rows, "ndjson")
+        return
+    if body.get("containsFailures"):
+        output.warn(f"{connection_id} has failures")
+    if not rows:
+        output.info("No metrics with failures." if failures else "No metrics.")
+        return
+
+    def counts(row: dict[str, Any], kind: str) -> tuple[str, ...]:
+        return tuple(str(row[kind][window]) for window in METRIC_WINDOWS)
+
+    _print_table(
+        METRICS_COLUMNS,
+        [
+            (row["direction"], row["address"], row["type"], *counts(row, "success"), *counts(row, "failure"),
+             row["lastFailureAt"] or "")
+            for row in rows
+        ],
+    )  # fmt: skip
 
 
 @connections_group.command("logs")

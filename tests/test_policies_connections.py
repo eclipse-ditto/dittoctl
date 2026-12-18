@@ -317,3 +317,52 @@ def test_cli_messages_paginate(run, ditto):
     assert [(p["page"], p["response"]["v"]) for p in pages] == [(1, 1), (2, 2)]
     refused = run("--url", URL, "messages", "send", "history", "ns:a", "--paginate", "next", "--timeout", "0")
     assert refused.exit_code == ExitCode.ERROR
+
+
+def _typed(ok: tuple[int, int, int], failed: tuple[int, int, int], last_failure: str | None = None) -> dict:
+    def single(counts, last):
+        return {"PT1M": counts[0], "PT1H": counts[1], "PT24H": counts[2], "lastMessageAt": last}
+
+    return {"success": single(ok, "2026-12-18T10:00:00Z"), "failure": single(failed, last_failure)}
+
+
+METRICS = {
+    "connectionId": "c1",
+    "containsFailures": True,
+    "connectionMetrics": {
+        "inbound": {"consumed": _typed((1, 60, 1440), (0, 0, 0)), "mapped": _typed((1, 59, 1430), (0, 1, 10), "t1")},
+        "outbound": {"published": _typed((0, 5, 50), (0, 0, 0))},
+    },
+    "sourceMetrics": {"addressMetrics": {"telemetry/x": {"mapped": _typed((1, 59, 1430), (0, 1, 10), "t1")}}},
+    "targetMetrics": {"addressMetrics": {}},
+}
+
+
+def test_metrics_rows():
+    from dittoctl.core.connections import metrics_rows
+
+    rows = metrics_rows(METRICS)
+    assert [(r["direction"], r["address"], r["type"]) for r in rows] == [
+        ("inbound", "(all)", "consumed"),
+        ("inbound", "(all)", "mapped"),
+        ("outbound", "(all)", "published"),
+        ("inbound", "telemetry/x", "mapped"),
+    ]
+    assert rows[1]["failure"] == {"PT1M": 0, "PT1H": 1, "PT24H": 10}
+    assert rows[1]["lastFailureAt"] == "t1"
+
+
+def test_cli_connection_metrics_table(run, ditto):
+    ditto.get("/api/2/connections/c1/metrics").mock(return_value=httpx.Response(200, json=METRICS))
+    result = run("--url", URL, "connections", "metrics", "c1")
+    assert result.exit_code == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert lines[0].split()[:4] == ["DIRECTION", "ADDRESS", "TYPE", "OK"]
+    assert lines[2].split() == ["inbound", "(all)", "mapped", "1", "59", "1430", "0", "1", "10", "t1"]
+    assert "c1 has failures" in result.stderr
+
+    failures = run("--url", URL, "connections", "metrics", "c1", "--failures", "--no-sources", "-o", "ndjson")
+    assert [json.loads(line)["type"] for line in failures.stdout.splitlines()] == ["mapped"]
+
+    raw = run("--url", URL, "connections", "metrics", "c1", "-o", "json")
+    assert json.loads(raw.stdout) == METRICS

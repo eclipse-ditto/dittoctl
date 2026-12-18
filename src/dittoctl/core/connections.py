@@ -70,3 +70,41 @@ def redact_secrets(text: str) -> str:
 def log_key(entry: dict[str, Any]) -> tuple[Any, ...]:
     """Identifies a connection log entry, to show each entry only once when following the logs."""
     return tuple(entry.get(k) for k in ("timestamp", "correlationId", "category", "type", "address", "message"))
+
+
+METRIC_WINDOWS = ("PT1M", "PT1H", "PT24H")
+ALL_ADDRESSES = "(all)"
+
+
+def metrics_rows(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """A connection's metrics as rows: per direction, address and metric type (consumed, mapped, published, ...).
+
+    The connection-wide counts come first (address ``(all)``), then those of each source and target address. A row
+    has the success and failure counts per window (``PT1M``, ``PT1H``, ``PT24H``) and the time of the last failure.
+    """
+    rows: list[dict[str, Any]] = []
+
+    def add(direction: str, address: str, types: Any) -> None:
+        for metric_type, metric in (types or {}).items():
+            if not isinstance(metric, dict):
+                continue
+            success, failure = metric.get("success") or {}, metric.get("failure") or {}
+            rows.append(
+                {
+                    "direction": direction,
+                    "address": address,
+                    "type": metric_type,
+                    "success": {window: success.get(window, 0) for window in METRIC_WINDOWS},
+                    "failure": {window: failure.get(window, 0) for window in METRIC_WINDOWS},
+                    "lastSuccessAt": success.get("lastMessageAt"),
+                    "lastFailureAt": failure.get("lastMessageAt"),
+                }
+            )
+
+    overall = body.get("connectionMetrics") or {}
+    for direction in ("inbound", "outbound"):
+        add(direction, ALL_ADDRESSES, overall.get(direction))
+    for direction, key in (("inbound", "sourceMetrics"), ("outbound", "targetMetrics")):
+        for address, types in ((body.get(key) or {}).get("addressMetrics") or {}).items():
+            add(direction, address, types)
+    return rows

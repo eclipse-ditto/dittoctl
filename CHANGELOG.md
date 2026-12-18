@@ -15,6 +15,9 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ### Changed
 
+- `connections metrics` shows a table: successes and failures in the last minute, hour and day per direction,
+  address and metric type. `--failures` shows only the rows with failures, `--no-sources` only the connection-wide
+  rows, `-o ndjson` the rows as JSON lines. Scripts that read Ditto's response need `-o json`.
 - Id-only searches (`-o ids`) and the selection of things for bulk writes page through the search results by
   default, instead of using Ditto's SSE search stream. Where the gateway throttles SSE search
   (`ditto.gateway.streaming.sse.throttling`), streaming was 10 to 30 times slower; selecting 42,000 things took
