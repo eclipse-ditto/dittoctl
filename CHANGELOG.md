@@ -6,23 +6,51 @@ All notable changes to dittoctl are documented in this file. The format is based
 
 ## [Unreleased]
 
+### Behavior changes
+
+Things that work differently than in 0.1.x, and what to do if a script depends on the old behavior:
+
+- **Id-only searches page instead of streaming.** `things search -o ids` and the selection of things for bulk writes
+  (`--query`) page through the search results, also in contexts added with 0.1.x. To stream them via SSE again,
+  add the context with `config add-context ... --search-streaming`, or pass `--transport sse` to a single search.
+- **`connections metrics` prints a table.** Pass `-o json` to get Ditto's response as before.
+- **`--failed-out` files have a sixth column**, `validationDetails` (compact JSON, empty for other errors), and the
+  header line names it. Reading the first column (`cut -f1`, or as an id file) works as before.
+- **`--results` lines and agent-mode errors have a `validationDetails` field** for WoT validation errors, and human
+  error output lists the failed paths below the error.
+- **`--columns` restricts what Ditto returns** in `things search` and `things export` (table and CSV output) when
+  no `--fields` are given: only the fields of the columns are requested.
+- **`policies subjects migrate` reports "already migrated"** for policies whose matching subjects already have their
+  new subjects, instead of "no matching subjects to migrate"; policies without matching subjects report
+  "no matching subjects".
+
 ### Added
 
-- `--max-failures N` for bulk commands: stops starting new things after N failures; with `--journal`, the run
-  continues with `--resume`.
+- `wot config` commands for Ditto's WoT validation config (Ditto 3.8+, DevOps login): `get`, `merged`, `put` and
+  `delete` for the global config, `scopes` and `scope get|put|delete` for scoped overrides, and `relax` / `strict`
+  to switch the validation of one Thing Model, e.g. during a migration. `relax` creates a scoped override matching
+  exactly the model URL that only logs violations (`--mode warn`, default) or skips validation (`--mode off`);
+  `strict` deletes it again.
+- `--max-failures N` for bulk commands: stops starting new things after N failures; things in flight finish, so with
+  `--concurrency` above 1 a few more failures can be counted. With `--journal`, the run continues with `--resume`.
+  The summary line of `--results` has `"stoppedByMaxFailures": true` then.
 - `--summary-by error|path` for bulk commands: counts the failures per Ditto error, or per error, WoT validation
-  path and reason, with an example thing per group. Printed after the run, or as a JSON line with `--results`.
+  path and reason, with an example thing per group. Printed after the run, or as a JSON line before the summary line
+  with `--results`.
+- `connections metrics --failures` shows only the rows with failures in the last 24 hours, `--no-sources` only the
+  connection-wide rows, and `-o ndjson` the rows as JSON lines.
 
 ### Changed
 
-- `connections metrics` shows a table: successes and failures in the last minute, hour and day per direction,
-  address and metric type. `--failures` shows only the rows with failures, `--no-sources` only the connection-wide
-  rows, `-o ndjson` the rows as JSON lines. Scripts that read Ditto's response need `-o json`.
+- `connections metrics` shows a table: successes and failures in the last minute, hour and day, and the time of the
+  last failure, per direction, address and metric type.
 - Id-only searches (`-o ids`) and the selection of things for bulk writes page through the search results by
   default, instead of using Ditto's SSE search stream. Where the gateway throttles SSE search
   (`ditto.gateway.streaming.sse.throttling`), streaming was 10 to 30 times slower; selecting 42,000 things took
-  about 7 minutes instead of 14 seconds. Contexts added with `config add-context ... --search-streaming` still
-  stream id-only searches.
+  about 7 minutes instead of 14 seconds. `config add-context --search-streaming` turns streaming on for a context
+  (`--no-search-streaming` is now the default).
+- The help of `--dry-run` says whether dittoctl or Ditto checks the planned requests: write commands only print them
+  locally, while `things migrate-definition --dry-run` lets Ditto compute and check each migration.
 
 ### Fixed
 
@@ -32,10 +60,8 @@ All notable changes to dittoctl are documented in this file. The format is based
 - The `validationDetails` of Ditto's WoT validation errors (which path failed, and why) are no longer dropped:
   they're part of the `--results` lines, a new last column of `--failed-out`, the failure samples of bulk commands
   and the error output of single requests.
-- The help of `--dry-run` says whether dittoctl or Ditto checks the planned requests: write commands only print them
-  locally, while `things migrate-definition --dry-run` lets Ditto compute and check each migration.
-- `policies subjects migrate` reports policies whose matching subjects already have their new subjects as
-  "already migrated", instead of "no matching subjects to migrate".
+- `policies subjects migrate` reported already migrated policies as "no matching subjects to migrate", like
+  policies without matching subjects.
 
 ## [0.1.2] - 2026-12-17
 
