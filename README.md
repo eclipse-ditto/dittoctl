@@ -196,6 +196,16 @@ dittoctl wot directory                                     # Ditto's Thing Direc
 
 `migrate-definition --dry-run` lets Ditto compute the migration without applying it.
 
+Ditto's WoT validation config (Ditto 3.8+) needs the DevOps login, like the `devops` commands. During a migration,
+the validation of one model can be relaxed and made strict again:
+
+```shell
+dittoctl -c prod-devops wot config merged                  # the config Ditto validates with
+dittoctl -c prod-devops wot config relax https://models.example.org/lamp-2.0.0.tm.jsonld   # only log violations
+dittoctl -c prod-devops wot config strict https://models.example.org/lamp-2.0.0.tm.jsonld
+dittoctl -c prod-devops wot config scopes                  # all scoped overrides; 'scope get|put|delete' for one
+```
+
 `td --with-features` returns a thing's Thing Description together with those of all its features, in one
 call. `--compact` leaves out what follows from Ditto's conventions: forms, security and error schemas. It
 keeps titles, descriptions, data schemas, units and semantic types, plus the Ditto path of every property,

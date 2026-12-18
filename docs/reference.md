@@ -1988,7 +1988,193 @@ Options:
   -h, --help  Show this message and exit.
 
 Commands:
+  config     Ditto's WoT validation config (Ditto 3.8+; needs the DevOps login, like 'devops').
   directory  Show Ditto's WoT Thing Directory description (/.well-known/wot, Ditto 3.9+).
+```
+
+#### `dittoctl wot config`
+
+```text
+Usage: dittoctl wot config [OPTIONS] COMMAND [ARGS]...
+
+  Ditto's WoT validation config (Ditto 3.8+; needs the DevOps login, like 'devops').
+
+  Ditto validates with the merged config: the static config of the deployment, the global dynamic
+  config ('get', 'put', 'delete') and scoped overrides ('scope ...') for API calls that match them,
+  e.g. things with a certain Thing Model. 'relax' and 'strict' switch the validation of one model.
+
+  Examples:
+    dittoctl -c prod-devops wot config merged
+    dittoctl -c prod-devops wot config relax https://models.example.org/lamp-2.0.0.tm.jsonld
+    dittoctl -c prod-devops wot config strict https://models.example.org/lamp-2.0.0.tm.jsonld
+
+Options:
+  -h, --help  Show this message and exit.
+
+Commands:
+  delete  Delete the global dynamic config: Ditto validates with the static config (and the...
+  get     Show the global dynamic config (not the static one: see 'merged').
+  merged  Show the merged config Ditto validates with: static config, global dynamic config and...
+  put     Create or replace the global dynamic config.
+  relax   Relax the validation of things (or features) with this Thing Model, for example...
+  scope   A scoped override: config overrides for API calls that match its validation context.
+  scopes  List the scoped overrides.
+  strict  Validate things (or features) with this Thing Model strictly again: deletes the scope...
+```
+
+#### `dittoctl wot config delete`
+
+```text
+Usage: dittoctl wot config delete [OPTIONS]
+
+  Delete the global dynamic config: Ditto validates with the static config (and the scoped
+  overrides).
+
+Options:
+  -y, --yes               Don't ask for confirmation.
+  --confirm-context NAME  Confirm a protected context without the prompt (for scripts).
+  -h, --help              Show this message and exit.
+```
+
+#### `dittoctl wot config get`
+
+```text
+Usage: dittoctl wot config get [OPTIONS]
+
+  Show the global dynamic config (not the static one: see 'merged').
+
+Options:
+  -h, --help  Show this message and exit.
+```
+
+#### `dittoctl wot config merged`
+
+```text
+Usage: dittoctl wot config merged [OPTIONS]
+
+  Show the merged config Ditto validates with: static config, global dynamic config and scoped
+  overrides.
+
+Options:
+  -h, --help  Show this message and exit.
+```
+
+#### `dittoctl wot config put`
+
+```text
+Usage: dittoctl wot config put [OPTIONS]
+
+  Create or replace the global dynamic config.
+
+Options:
+  -d, --data JSON|@FILE|-  The config as JSON.  [required]
+  --confirm-context NAME   Confirm a protected context without the prompt (for scripts).
+  -h, --help               Show this message and exit.
+```
+
+#### `dittoctl wot config relax`
+
+```text
+Usage: dittoctl wot config relax [OPTIONS] MODEL_URL
+
+  Relax the validation of things (or features) with this Thing Model, for example during a
+  migration.
+
+  Creates a scoped override for exactly this model URL; running it again replaces it. Undo with
+  'strict'.
+
+Options:
+  --feature               The model is a feature's definition, not the thing's.
+  --scope-id TEXT         Id of the scoped override (default: derived from the model URL).
+  --mode [warn|off]       'warn': Ditto logs violations instead of rejecting the API call; 'off': no
+                          validation at all.  [default: warn]
+  --confirm-context NAME  Confirm a protected context without the prompt (for scripts).
+  -h, --help              Show this message and exit.
+```
+
+#### `dittoctl wot config scope`
+
+```text
+Usage: dittoctl wot config scope [OPTIONS] COMMAND [ARGS]...
+
+  A scoped override: config overrides for API calls that match its validation context.
+
+Options:
+  -h, --help  Show this message and exit.
+
+Commands:
+  delete  Delete a scoped override.
+  get     Show a scoped override.
+  put     Create or replace a scoped override; its body's "scope-id" is filled in if missing.
+```
+
+#### `dittoctl wot config scope delete`
+
+```text
+Usage: dittoctl wot config scope delete [OPTIONS] SCOPE_ID
+
+  Delete a scoped override.
+
+Options:
+  -y, --yes               Don't ask for confirmation.
+  --confirm-context NAME  Confirm a protected context without the prompt (for scripts).
+  -h, --help              Show this message and exit.
+```
+
+#### `dittoctl wot config scope get`
+
+```text
+Usage: dittoctl wot config scope get [OPTIONS] SCOPE_ID
+
+  Show a scoped override.
+
+Options:
+  -h, --help  Show this message and exit.
+```
+
+#### `dittoctl wot config scope put`
+
+```text
+Usage: dittoctl wot config scope put [OPTIONS] SCOPE_ID
+
+  Create or replace a scoped override; its body's "scope-id" is filled in if missing.
+
+  Example: things still on gateway 8.0.0 accept writes matching 9.1.0 (alternative-thing-definitions, in
+  Ditto releases after 3.9.11):
+    dittoctl wot config scope put gateway-8.0.0 -d @gateway-8.0.0.json
+  with gateway-8.0.0.json:
+    {"validation-context": {"thing-definition-patterns": ["^https://models.example.org/gateway-8.0.0.tm.jsonld$"]},
+     "config-overrides": {"alternative-thing-definitions": ["https://models.example.org/gateway-9.1.0.tm.jsonld"]}}
+
+Options:
+  -d, --data JSON|@FILE|-  The config as JSON.  [required]
+  --confirm-context NAME   Confirm a protected context without the prompt (for scripts).
+  -h, --help               Show this message and exit.
+```
+
+#### `dittoctl wot config scopes`
+
+```text
+Usage: dittoctl wot config scopes [OPTIONS]
+
+  List the scoped overrides.
+
+Options:
+  -h, --help  Show this message and exit.
+```
+
+#### `dittoctl wot config strict`
+
+```text
+Usage: dittoctl wot config strict [OPTIONS] MODEL_URL
+
+  Validate things (or features) with this Thing Model strictly again: deletes the scope 'relax'
+  created.
+
+Options:
+  --scope-id TEXT         Id of the scoped override (default: derived from the model URL).
+  --confirm-context NAME  Confirm a protected context without the prompt (for scripts).
+  -h, --help              Show this message and exit.
 ```
 
 #### `dittoctl wot directory`
