@@ -699,7 +699,9 @@ Options:
   -n, --namespaces NS[,NS]        Namespaces for --filter.
   --include-file FILE             Only things whose id is also in this file.
   --exclude-file FILE             Leave out things whose id is in this file.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1065,7 +1067,9 @@ Options:
                                   concurrently.  [default: 3; x>=0]
   --allow-lockout                 Allow a change that removes your own WRITE permission on the
                                   policy (Ditto refuses it otherwise).
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Read each policy and show the planned subject changes, without
+                                  writing anything. Ditto doesn't check the changes: errors such as
+                                  a lockout show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1209,7 +1213,9 @@ Options:
   -n, --namespaces NS[,NS]        Namespaces for --filter.
   --include-file FILE             Only things whose id is also in this file.
   --exclude-file FILE             Leave out things whose id is in this file.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1251,7 +1257,9 @@ Options:
   -n, --namespaces NS[,NS]        Namespaces for --filter.
   --include-file FILE             Only things whose id is also in this file.
   --exclude-file FILE             Leave out things whose id is in this file.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1333,7 +1341,9 @@ Options:
   --live-condition RQL            Route retrieves to the live channel if this matches.
   --live-timeout-strategy [fail|use-twin]
                                   What to do if the device doesn't answer a live request in time.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1537,7 +1547,9 @@ Usage: dittoctl things import [OPTIONS] FILE|-
 Options:
   --mode [create|upsert]         'create' only creates things that don't exist; 'upsert' also
                                  replaces existing ones.  [default: create]
-  --dry-run                      Show what would be sent, without writing anything.
+  --dry-run                      Show the requests that would be sent, without sending them. Only
+                                 dittoctl checks them: errors that only Ditto detects (permissions,
+                                 WoT validation, missing things) show up in a real run.
   -y, --yes                      Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE   Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME         Confirm a protected context without the prompt (for scripts).
@@ -1578,7 +1590,9 @@ Options:
   -n, --namespaces NS[,NS]       Namespaces for --filter.
   --include-file FILE            Only things whose id is also in this file.
   --exclude-file FILE            Leave out things whose id is in this file.
-  --dry-run                      Show what would be sent, without writing anything.
+  --dry-run                      Let Ditto compute and check each migration without applying it
+                                 (Ditto 3.7+): unlike the local dry run of other write commands,
+                                 this reports Ditto's errors.
   -y, --yes                      Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE   Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME         Confirm a protected context without the prompt (for scripts).
@@ -1631,7 +1645,9 @@ Options:
   --live-condition RQL            Route retrieves to the live channel if this matches.
   --live-timeout-strategy [fail|use-twin]
                                   What to do if the device doesn't answer a live request in time.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1750,7 +1766,9 @@ Options:
   --live-condition RQL            Route retrieves to the live channel if this matches.
   --live-timeout-strategy [fail|use-twin]
                                   What to do if the device doesn't answer a live request in time.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).
@@ -1825,7 +1843,9 @@ Options:
   --live-condition RQL            Route retrieves to the live channel if this matches.
   --live-timeout-strategy [fail|use-twin]
                                   What to do if the device doesn't answer a live request in time.
-  --dry-run                       Show what would be sent, without writing anything.
+  --dry-run                       Show the requests that would be sent, without sending them. Only
+                                  dittoctl checks them: errors that only Ditto detects (permissions,
+                                  WoT validation, missing things) show up in a real run.
   -y, --yes                       Don't ask; required above --max-affected things.
   --max-affected INTEGER RANGE    Above this many things, --yes is required.  [default: 100; x>=0]
   --confirm-context NAME          Confirm a protected context without the prompt (for scripts).

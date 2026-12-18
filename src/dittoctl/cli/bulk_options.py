@@ -77,12 +77,27 @@ def selector_options(f: F) -> F:
     )
 
 
-def write_options(f: F) -> F:
-    """Safety (--dry-run, --yes, --max-affected, --confirm-context) and bulk (--concurrency, --rate, ...)."""
+LOCAL_DRY_RUN_HELP = (
+    "Show the requests that would be sent, without sending them. Only dittoctl checks them: errors that only Ditto "
+    "detects (permissions, WoT validation, missing things) show up in a real run."
+)
+
+
+def write_options(f: Callable[..., Any] | None = None, *, dry_run_help: str = LOCAL_DRY_RUN_HELP) -> Any:
+    """Safety (--dry-run, --yes, --max-affected, --confirm-context) and bulk (--concurrency, --rate, ...).
+
+    Use as ``@write_options``, or as ``@write_options(dry_run_help=...)`` where Ditto itself does the dry run.
+    """
+    if f is None:
+        return lambda g: _write_options(g, dry_run_help)
+    return _write_options(f, dry_run_help)
+
+
+def _write_options(f: F, dry_run_help: str) -> F:
     return _apply(
         f,
         [
-            click.option("--dry-run", is_flag=True, help="Show what would be sent, without writing anything."),
+            click.option("--dry-run", is_flag=True, help=dry_run_help),
             click.option("-y", "--yes", is_flag=True, help="Don't ask; required above --max-affected things."),
             click.option(
                 "--max-affected",

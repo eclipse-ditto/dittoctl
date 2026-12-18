@@ -422,7 +422,10 @@ def verify(
 )
 @click.option("--init-defaults", is_flag=True, help="Initialize missing properties from the model's defaults.")
 @selector_options
-@write_options
+@write_options(
+    dry_run_help="Let Ditto compute and check each migration without applying it (Ditto 3.7+): unlike the local dry "
+    "run of other write commands, this reports Ditto's errors."
+)
 @pass_state
 def migrate_definition(
     state: AppState,

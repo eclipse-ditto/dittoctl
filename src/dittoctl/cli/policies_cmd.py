@@ -267,7 +267,10 @@ def subjects_remove(state: AppState, policy_id: str, label: str, subject_id: str
     help="How often to re-read and retry when a policy was changed concurrently.",
 )
 @allow_lockout_option
-@write_options
+@write_options(
+    dry_run_help="Read each policy and show the planned subject changes, without writing anything. Ditto doesn't "
+    "check the changes: errors such as a lockout show up in a real run."
+)
 @pass_state
 def subjects_migrate(
     state: AppState,

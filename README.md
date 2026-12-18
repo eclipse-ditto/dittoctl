@@ -100,7 +100,9 @@ dittoctl messages send reboot -f 'eq(attributes/firmware,"1.2.0")' --timeout 0
 
 Safety:
 
-- `--dry-run` shows what would be sent, without writing anything.
+- `--dry-run` shows what would be sent, without writing anything. It's checked by dittoctl only, so errors that only
+  Ditto detects (permissions, WoT validation, missing things) show up in a real run. `things migrate-definition
+  --dry-run` is the exception: Ditto computes and checks each migration.
 - Above `--max-affected` things (default 100) `--yes` is required.
 - Deleting asks for confirmation, or needs `--yes` when not interactive.
 - Contexts created with `--protected` require typing the context name, or `--confirm-context NAME`, for every
